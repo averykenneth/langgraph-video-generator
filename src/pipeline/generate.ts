@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TopicSchema, type Scene, type Script, type Topic } from "./types.js";
 import { Timer } from "./timing.js";
 import { generateScript } from "../providers/anthropic.js";
-import { synthesize } from "../providers/polly.js";
+import { synthesize } from "../providers/google-tts.js";
 import { generateBroll } from "../providers/veo.js";
 import { generateImage } from "../providers/nanobanana.js";
 import { searchStockVideo, searchStockImage } from "../providers/stock.js";

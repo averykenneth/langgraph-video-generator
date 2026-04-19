@@ -162,7 +162,13 @@
       "Edit(**/credentials*.json)",
       "Edit(**/service-account*.json)",
       "Edit(**/.aws/credentials)",
-      "Edit(**/.claude/settings.local.json)"
+      "Edit(**/.claude/settings.local.json)",
+      "MultiEdit(**/.env)",
+      "MultiEdit(**/.env.*)",
+      "MultiEdit(**/credentials*.json)",
+      "MultiEdit(**/service-account*.json)",
+      "MultiEdit(**/.aws/credentials)",
+      "MultiEdit(**/.claude/settings.local.json)"
     ],
     "ask": [
       "Bash(git push*)",
@@ -187,7 +193,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
@@ -201,6 +207,10 @@
           {
             "type": "command",
             "command": "jq -r 'if (.tool_input.command // \"\") | test(\"(^|\\\\s|[;&|])(cat|less|more|head|tail|bat|strings|xxd|base64)\\\\s+.*(\\\\.env(\\\\..*)?|credentials.*\\\\.json|service-account.*\\\\.json|gcp-key.*\\\\.json|\\\\.aws/credentials|settings\\\\.local\\\\.json|\\\\.pem|\\\\.key|id_rsa|id_ed25519)\") then {hookSpecificOutput:{hookEventName:\"PreToolUse\",permissionDecision:\"deny\",permissionDecisionReason:\"Refusing to read secret/credential files via shell. Use the Read tool or do it manually.\"}} else empty end'"
+          },
+          {
+            "type": "command",
+            "command": "jq -r 'if (.tool_input.command // \"\") | test(\"(>>?\\\\s*|\\\\btee\\\\s+(-[aA]\\\\s+)?|\\\\bcp\\\\s+.*\\\\s+|\\\\bmv\\\\s+.*\\\\s+|\\\\binstall\\\\s+.*\\\\s+|\\\\bsed\\\\s+-i[^\\\\s]*\\\\s+.*|\\\\bln\\\\s+-[sfn]+\\\\s+.*\\\\s+|\\\\btruncate\\\\s+.*\\\\s+|\\\\bdd\\\\s+.*of=)(\\\\.?/?)?(.*/)?(\\\\.env(\\\\.[^\\\\s./]+)?|credentials([._-][^\\\\s/]*)?\\\\.json|service-account([._-][^\\\\s/]*)?\\\\.json|gcp-key[^\\\\s/]*\\\\.json|oauth-tokens[^\\\\s/]*\\\\.json|youtube-token[^\\\\s/]*\\\\.json|tiktok-token[^\\\\s/]*\\\\.json|settings\\\\.local\\\\.json|id_rsa|id_ed25519|[^\\\\s/]*\\\\.pem|[^\\\\s/]*\\\\.key)(\\\\s|;|&|\\\\||$)\") then {hookSpecificOutput:{hookEventName:\"PreToolUse\",permissionDecision:\"deny\",permissionDecisionReason:\"Refusing to write to secret/credential file via shell redirect, tee, cp, mv, sed -i, or install. Edit it manually.\"}} else empty end'"
           }
         ]
       }

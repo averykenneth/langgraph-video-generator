@@ -20,6 +20,10 @@
 
     "PEXELS_API_KEY": "...",
 
+    "ELEVENLABS_API_KEY": "sk_...",
+    "ELEVENLABS_VOICE_ID": "21m00Tcm4TlvDq8ikWAM",
+    "ELEVENLABS_MODEL_ID": "eleven_multilingual_v2",
+
     "YOUTUBE_API_KEY": "...",
     "YOUTUBE_CLIENT_ID": "...apps.googleusercontent.com",
     "YOUTUBE_CLIENT_SECRET": "...",
