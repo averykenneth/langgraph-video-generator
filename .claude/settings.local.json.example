@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "_comment": "Copy this to .claude/settings.local.json (gitignored) and fill in real values. Never commit secrets. Rotate any value that leaks.",
+  "_auth_comment": "Script generation uses the `claude` CLI as a subprocess (reuses your Claude Code subscription login). No ANTHROPIC_API_KEY needed. Set CLAUDE_CLI only if the binary is not on PATH.",
+  "env": {
+    "CLAUDE_CLI": "claude",
+    "ANTHROPIC_MODEL": "claude-sonnet-4-6",
+
+    "AWS_ACCESS_KEY_ID": "AKIA...",
+    "AWS_SECRET_ACCESS_KEY": "...",
+    "AWS_REGION": "us-east-1",
+    "POLLY_S3_BUCKET": "rdvideogenerator-polly-output",
+
+    "_google_comment": "Pick ONE: (A) GEMINI_API_KEY — simple, works for Veo + nano-banana; billing must be enabled. (B) Vertex AI — GOOGLE_CLOUD_PROJECT + GOOGLE_APPLICATION_CREDENTIALS, for enterprise/unified GCP billing.",
+    "GEMINI_API_KEY": "AIza...",
+
+    "GOOGLE_CLOUD_PROJECT": "",
+    "GOOGLE_APPLICATION_CREDENTIALS": "",
+    "GOOGLE_CLOUD_LOCATION": "us-central1",
+
+    "PEXELS_API_KEY": "...",
+
+    "YOUTUBE_API_KEY": "...",
+    "YOUTUBE_CLIENT_ID": "...apps.googleusercontent.com",
+    "YOUTUBE_CLIENT_SECRET": "...",
+    "YOUTUBE_REFRESH_TOKEN": "...",
+
+    "TIKTOK_CLIENT_KEY": "...",
+    "TIKTOK_CLIENT_SECRET": "...",
+    "TIKTOK_ACCESS_TOKEN": "...",
+    "TIKTOK_REFRESH_TOKEN": "..."
+  }
+}

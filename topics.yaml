@@ -1,0 +1,33 @@
+# Topic queue. Each entry becomes one video.
+# Fields: slug (unique), title, angle (the hook), audience, duration_seconds,
+# key_points (bullets the script must cover), assets (optional: simulator frequencies, chart IDs).
+topics:
+  - slug: vor-basics
+    title: "VOR in 60 Seconds"
+    angle: "Most pilots never truly understand VOR needle sensitivity. Here's the trick."
+    audience: "private pilot students"
+    duration_seconds: 60
+    platform: short
+    key_points:
+      - "VOR transmits 360 radials from the station"
+      - "CDI needle deflection = 2 degrees per dot (en route)"
+      - "TO/FROM flag tells you which side of the station you're on — not which way to fly"
+      - "Common checkride gotcha: reverse sensing on back-course approach"
+    assets:
+      simulator_frequency: "113.2"
+      chart: "KBOS VOR RWY 33L"
+
+  - slug: ils-components
+    title: "ILS Components Explained"
+    angle: "You know it's localizer + glideslope. But do you know why the glideslope reads backwards on a miss?"
+    audience: "IFR students"
+    duration_seconds: 75
+    platform: short
+    key_points:
+      - "Localizer: 4x more sensitive than VOR"
+      - "Glideslope: typically 3 degrees, 0.7 degree full-scale deflection"
+      - "Marker beacons: outer, middle, inner"
+      - "Category I/II/III minimums"
+    assets:
+      simulator_frequency: "109.5"
+      chart: "KJFK ILS RWY 4R"
