@@ -35,9 +35,10 @@ const PLACEHOLDER_SCRIPT: Script = {
 };
 
 function readInputScript(): Script {
-  const raw = getInputProps();
-  if (!raw || typeof raw !== "object" || !("slug" in raw)) return PLACEHOLDER_SCRIPT;
-  const parsed = ScriptSchema.safeParse(raw);
+  const raw = getInputProps() as { script?: unknown } | Record<string, unknown> | null;
+  if (!raw || typeof raw !== "object") return PLACEHOLDER_SCRIPT;
+  const candidate = "script" in raw && raw.script ? raw.script : raw;
+  const parsed = ScriptSchema.safeParse(candidate);
   return parsed.success ? parsed.data : PLACEHOLDER_SCRIPT;
 }
 

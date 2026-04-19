@@ -15,6 +15,13 @@ const ENGINE = (process.env.POLLY_ENGINE ?? process.env.AWS_POLLY_ENGINE ?? "gen
 const VOICE = (process.env.POLLY_DEFAULT_VOICE ?? process.env.AWS_POLLY_DEFAULT_VOICE ?? "Ruth") as VoiceId;
 const REGION = process.env.AWS_REGION ?? "us-east-1";
 
+// Speech marks are only supported on `standard` and `neural`. `generative` and
+// `long-form` return a ValidationException. When the audio engine is one of
+// those, fall back to `neural` for the marks call. The text is identical so
+// timing drift is small (usually <10%) — acceptable for word-level captions.
+const MARKS_ENGINE: Engine =
+  ENGINE === "generative" || ENGINE === "long-form" ? "neural" : ENGINE;
+
 const client = new PollyClient({ region: REGION });
 
 export type SynthesisResult = {
@@ -51,7 +58,7 @@ export async function synthesize(
       Text: text,
       OutputFormat: "json",
       VoiceId: voiceId,
-      Engine: engine,
+      Engine: MARKS_ENGINE,
       SpeechMarkTypes: ["word", "sentence"],
     }),
   );

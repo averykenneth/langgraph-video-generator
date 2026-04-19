@@ -3,11 +3,14 @@ import type { Script } from "../../pipeline/types.js";
 import { SceneRenderer } from "../components/SceneRenderer.js";
 import { Captions } from "../components/Captions.js";
 import { BrandFooter } from "../components/BrandFooter.js";
-import { loadSpeechMarks } from "../util/loadSpeechMarks.js";
+
+function dbToVolume(db: number | undefined): number {
+  if (db === undefined) return 1;
+  return Math.max(0, Math.min(1, Math.pow(10, db / 20)));
+}
 
 export const Short: React.FC<{ script: Script }> = ({ script }) => {
   const { fps } = useVideoConfig();
-  const speechMarks = loadSpeechMarks(script.slug);
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#050810" }}>
@@ -26,8 +29,20 @@ export const Short: React.FC<{ script: Script }> = ({ script }) => {
         );
       })}
 
-      <AbsoluteFill style={{ top: "65%" }}>
-        <Captions speechMarks={speechMarks} orientation="portrait" />
+      {script.scenes.flatMap((scene) => {
+        const sceneFrom = Math.round(scene.start_seconds * fps);
+        return (scene.sfx ?? []).map((cue, i) => {
+          const cueFrom = sceneFrom + Math.round((cue.at_ms / 1000) * fps);
+          return (
+            <Sequence key={`${scene.id}-sfx-${i}`} from={cueFrom} durationInFrames={fps * 3}>
+              <Audio src={staticFile(`sfx/${cue.kind}.mp3`)} volume={dbToVolume(cue.gain_db)} />
+            </Sequence>
+          );
+        });
+      })}
+
+      <AbsoluteFill style={{ top: "62%" }}>
+        <Captions slug={script.slug} orientation="portrait" scenes={script.scenes} />
       </AbsoluteFill>
 
       <BrandFooter orientation="portrait" />

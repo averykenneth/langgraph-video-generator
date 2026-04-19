@@ -181,7 +181,7 @@
     "NANO_BANANA_MODEL": "gemini-2.5-flash-image",
     "POLLY_ENGINE": "generative",
     "POLLY_DEFAULT_VOICE": "Ruth",
-    "REMOTION_CONCURRENCY": "4",
+    "REMOTION_CONCURRENCY": "10",
     "NODE_ENV": "development"
   },
   "hooks": {

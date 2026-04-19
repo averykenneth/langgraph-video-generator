@@ -4,13 +4,13 @@ import { getGenAI } from "./_google.js";
 
 const MODEL = process.env.NANO_BANANA_MODEL ?? "gemini-2.5-flash-image";
 
-export type ThumbnailOptions = {
+export type ImageOptions = {
   prompt: string;
   outputPath: string;
   aspectRatio?: "16:9" | "9:16" | "1:1";
 };
 
-export async function generateThumbnailBackground(opts: ThumbnailOptions): Promise<string> {
+export async function generateImage(opts: ImageOptions): Promise<string> {
   const ai = getGenAI();
   const aspectHint = opts.aspectRatio
     ? ` The image must be composed for a ${opts.aspectRatio} aspect ratio.`
@@ -35,3 +35,6 @@ export async function generateThumbnailBackground(opts: ThumbnailOptions): Promi
   await writeFile(opts.outputPath, Buffer.from(data, "base64"));
   return opts.outputPath;
 }
+
+/** @deprecated Use generateImage */
+export const generateThumbnailBackground = generateImage;

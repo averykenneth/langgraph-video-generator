@@ -17,6 +17,24 @@ export const TopicSchema = z.object({
 });
 export type Topic = z.infer<typeof TopicSchema>;
 
+export const SfxCueSchema = z.object({
+  at_ms: z.number().min(0),
+  kind: z.string().min(1),
+  gain_db: z.number().min(-24).max(0).optional(),
+});
+export type SfxCue = z.infer<typeof SfxCueSchema>;
+
+export const ZoomSchema = z.object({
+  from: z.number().min(0.5).max(3),
+  to: z.number().min(0.5).max(3),
+  focal: z.tuple([z.number(), z.number()]).optional(),
+});
+export type Zoom = z.infer<typeof ZoomSchema>;
+
+export const TRANSITIONS = ["cut", "fade", "whoosh", "whip", "flash"] as const;
+export const TransitionSchema = z.enum(TRANSITIONS);
+export type Transition = z.infer<typeof TransitionSchema>;
+
 export const SceneSchema = z.object({
   id: z.string(),
   narration: z.string(),
@@ -28,10 +46,18 @@ export const SceneSchema = z.object({
       prompt: z.string(),
       search_query: z.string(),
     }),
+    z.object({
+      kind: z.literal("image"),
+      prompt: z.string(),
+    }),
     z.object({ kind: z.literal("component"), name: z.string(), props: z.record(z.unknown()) }),
     z.object({ kind: z.literal("simulator"), frequency: z.string().optional() }),
     z.object({ kind: z.literal("chart"), chart_id: z.string() }),
   ]),
+  zoom: ZoomSchema.optional(),
+  transition_in: TransitionSchema.optional(),
+  emphasis_words: z.array(z.string()).optional(),
+  sfx: z.array(SfxCueSchema).optional(),
 });
 export type Scene = z.infer<typeof SceneSchema>;
 

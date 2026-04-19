@@ -1,13 +1,9 @@
+import { useState, type ReactNode } from "react";
 import { AbsoluteFill, Img, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { interpolate } from "remotion";
-import type { Scene } from "../../pipeline/types.js";
+import type { Scene, Transition, Zoom } from "../../pipeline/types.js";
 import {
-  VORDiagram,
-  ILSApproach,
-  InstrumentPanel,
-  FlightPath,
   ATCRadioWave,
-  WeatherOverlay,
   CheckrideCountdown,
   FrequencyDisplay,
   TitleCard,
@@ -21,83 +17,216 @@ type Props = {
 
 export const SceneRenderer: React.FC<Props> = ({ scene, slug, orientation }) => {
   const visual = scene.visual;
+  const defaultZoom: Zoom = visual.kind === "broll" ? { from: 1.0, to: 1.08 } : { from: 1.0, to: 1.0 };
+  const zoom = scene.zoom ?? defaultZoom;
 
-  if (visual.kind === "broll") {
-    return <KenBurnsVideo src={staticFile(`broll/${slug}/${scene.id}.mp4`)} />;
+  const inner = (() => {
+    if (visual.kind === "broll") {
+      return (
+        <AbsoluteFill style={{ overflow: "hidden" }}>
+          <OffthreadVideo
+            src={staticFile(`broll/${slug}/${scene.id}.mp4`)}
+            muted
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        </AbsoluteFill>
+      );
+    }
+
+    if (visual.kind === "image") {
+      return (
+        <AbsoluteFill style={{ backgroundColor: "#000" }}>
+          <SafeImage
+            src={staticFile(`images/${slug}/${scene.id}.png`)}
+            fit="cover"
+            fallbackLabel={`image missing for ${scene.id}\nrun: npm run generate`}
+          />
+        </AbsoluteFill>
+      );
+    }
+
+    if (visual.kind === "simulator") {
+      return (
+        <AbsoluteFill style={{ backgroundColor: "#000" }}>
+          <SafeImage
+            src={staticFile(`simulator/${slug}/${scene.id}.png`)}
+            fit="cover"
+            fallbackLabel={`simulator shot missing\nrun: npm run capture:sim`}
+          />
+          {visual.frequency ? (
+            <FrequencyDisplay frequency={visual.frequency} orientation={orientation} />
+          ) : null}
+        </AbsoluteFill>
+      );
+    }
+
+    if (visual.kind === "chart") {
+      return (
+        <AbsoluteFill style={{ backgroundColor: "#f6f3ea" }}>
+          <SafeImage
+            src={staticFile(`charts/${visual.chart_id}.png`)}
+            fit="contain"
+            fallbackLabel={`chart "${visual.chart_id}" missing\ndrop PNG into public/charts/`}
+          />
+        </AbsoluteFill>
+      );
+    }
+
+    const ComponentMap: Record<string, React.FC<Record<string, unknown>>> = {
+      TitleCard,
+      FrequencyDisplay,
+      CheckrideCountdown,
+      ATCRadioWave,
+    };
+    const Component = ComponentMap[visual.name];
+    if (!Component) {
+      return (
+        <AbsoluteFill
+          style={{
+            justifyContent: "center",
+            alignItems: "center",
+            backgroundColor: "#220000",
+            color: "#ff8888",
+            fontSize: 48,
+            fontFamily: "monospace",
+          }}
+        >
+          Unknown component: {visual.name}
+        </AbsoluteFill>
+      );
+    }
+    return <Component {...visual.props} orientation={orientation} />;
+  })();
+
+  return (
+    <TransitionIn transition={scene.transition_in ?? "cut"}>
+      <ZoomWrap zoom={zoom}>{inner}</ZoomWrap>
+    </TransitionIn>
+  );
+};
+
+const ZoomWrap: React.FC<{ zoom: Zoom; children: ReactNode }> = ({ zoom, children }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const scale = interpolate(frame, [0, durationInFrames], [zoom.from, zoom.to], {
+    extrapolateRight: "clamp",
+    extrapolateLeft: "clamp",
+  });
+  const [fx, fy] = zoom.focal ?? [50, 50];
+  if (zoom.from === 1 && zoom.to === 1) return <>{children}</>;
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          transform: `scale(${scale})`,
+          transformOrigin: `${fx}% ${fy}%`,
+        }}
+      >
+        {children}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const TransitionIn: React.FC<{ transition: Transition; children: ReactNode }> = ({
+  transition,
+  children,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  if (transition === "cut") return <>{children}</>;
+
+  if (transition === "fade") {
+    const dur = Math.max(1, Math.round(fps * 0.22));
+    const opacity = interpolate(frame, [0, dur], [0, 1], { extrapolateRight: "clamp" });
+    return <div style={{ width: "100%", height: "100%", opacity }}>{children}</div>;
   }
 
-  if (visual.kind === "simulator") {
+  if (transition === "whoosh") {
+    const dur = Math.max(1, Math.round(fps * 0.3));
+    const translate = interpolate(frame, [0, dur], [-14, 0], { extrapolateRight: "clamp" });
+    const opacity = interpolate(frame, [0, dur], [0, 1], { extrapolateRight: "clamp" });
     return (
-      <AbsoluteFill style={{ backgroundColor: "#000" }}>
-        <Img
-          src={staticFile(`simulator/${slug}/${scene.id}.png`)}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-        {visual.frequency ? <FrequencyDisplay frequency={visual.frequency} /> : null}
-      </AbsoluteFill>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          transform: `translateX(${translate}%)`,
+          opacity,
+        }}
+      >
+        {children}
+      </div>
     );
   }
 
-  if (visual.kind === "chart") {
+  if (transition === "whip") {
+    const dur = Math.max(1, Math.round(fps * 0.18));
+    const translate = interpolate(frame, [0, dur], [30, 0], { extrapolateRight: "clamp" });
+    const skew = interpolate(frame, [0, dur], [-12, 0], { extrapolateRight: "clamp" });
+    const blur = interpolate(frame, [0, dur], [10, 0], { extrapolateRight: "clamp" });
     return (
-      <AbsoluteFill style={{ backgroundColor: "#f6f3ea" }}>
-        <Img
-          src={staticFile(`charts/${visual.chart_id}.png`)}
-          style={{ width: "100%", height: "100%", objectFit: "contain" }}
-        />
-      </AbsoluteFill>
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          transform: `translateX(${translate}%) skewX(${skew}deg)`,
+          filter: `blur(${blur}px)`,
+        }}
+      >
+        {children}
+      </div>
     );
   }
 
-  const ComponentMap: Record<string, React.FC<Record<string, unknown>>> = {
-    VORDiagram,
-    ILSApproach,
-    InstrumentPanel,
-    FlightPath,
-    ATCRadioWave,
-    WeatherOverlay,
-    CheckrideCountdown,
-    FrequencyDisplay,
-    TitleCard,
-  };
-  const Component = ComponentMap[visual.name];
-  if (!Component) {
+  if (transition === "flash") {
+    const flashFrames = 2;
+    return (
+      <>
+        {children}
+        {frame < flashFrames ? (
+          <AbsoluteFill style={{ backgroundColor: "#ffffff", opacity: 1 - frame / flashFrames }} />
+        ) : null}
+      </>
+    );
+  }
+
+  return <>{children}</>;
+};
+
+const SafeImage: React.FC<{ src: string; fit: "cover" | "contain"; fallbackLabel: string }> = ({
+  src,
+  fit,
+  fallbackLabel,
+}) => {
+  const [errored, setErrored] = useState(false);
+  if (errored) {
     return (
       <AbsoluteFill
         style={{
           justifyContent: "center",
           alignItems: "center",
-          backgroundColor: "#220000",
-          color: "#ff8888",
-          fontSize: 48,
-          fontFamily: "monospace",
+          backgroundColor: "#111827",
+          color: "#94a3b8",
+          fontFamily: "ui-monospace, monospace",
+          fontSize: 28,
+          textAlign: "center",
+          whiteSpace: "pre-line",
+          padding: 40,
         }}
       >
-        Unknown component: {visual.name}
+        {fallbackLabel}
       </AbsoluteFill>
     );
   }
-  return <Component {...visual.props} orientation={orientation} />;
-};
-
-const KenBurnsVideo: React.FC<{ src: string }> = ({ src }) => {
-  const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const scale = interpolate(frame, [0, durationInFrames], [1.0, 1.08], {
-    extrapolateRight: "clamp",
-  });
   return (
-    <AbsoluteFill style={{ overflow: "hidden" }}>
-      <OffthreadVideo
-        src={src}
-        muted
-        style={{
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          transform: `scale(${scale})`,
-        }}
-      />
-    </AbsoluteFill>
+    <img
+      src={src}
+      onError={() => setErrored(true)}
+      style={{ width: "100%", height: "100%", objectFit: fit }}
+    />
   );
 };

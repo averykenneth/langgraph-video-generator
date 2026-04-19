@@ -33,8 +33,12 @@ broll/
 voice/
 speech_marks/
 thumbnails/
+public/sfx/**/*.mp3
 script.json
 *.tmp.json
+
+# Debug logs
+debug/
 
 # Playwright
 playwright-report/

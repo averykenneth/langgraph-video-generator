@@ -5,6 +5,7 @@ import { readFile, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { ScriptSchema, type Script } from "./types.js";
+import { Timer } from "./timing.js";
 
 async function loadScript(path: string): Promise<Script> {
   const raw = await readFile(path, "utf8");
@@ -28,6 +29,8 @@ async function main() {
   const script = await loadScript(values.script ?? "script.json");
   console.log(`[compose] ${script.slug} → ${compositionId}`);
 
+  const timer = new Timer(`compose-${script.slug}-${target}`);
+
   const outDir = "out";
   await mkdir(outDir, { recursive: true });
   const outPath =
@@ -38,32 +41,80 @@ async function main() {
     );
 
   const entryPoint = resolve("src/remotion/index.ts");
-  const serveUrl = await bundle({ entryPoint, publicDir: resolve("public") });
+  const serveUrl = await timer.time("webpack_bundle", () =>
+    bundle({
+      entryPoint,
+      publicDir: resolve("public"),
+      webpackOverride: (cfg) => ({
+        ...cfg,
+        resolve: {
+          ...cfg.resolve,
+          extensionAlias: {
+            ".js": [".ts", ".tsx", ".js"],
+            ".mjs": [".mts", ".mjs"],
+          },
+        },
+      }),
+    }),
+  );
 
-  const composition = await selectComposition({
-    serveUrl,
-    id: compositionId,
-    inputProps: { script },
-  });
+  const composition = await timer.time("select_composition", () =>
+    selectComposition({
+      serveUrl,
+      id: compositionId,
+      inputProps: { script },
+    }),
+  );
+
+  const concurrency = values.concurrency
+    ? Number(values.concurrency)
+    : Number(process.env.REMOTION_CONCURRENCY ?? 4);
 
   if (compositionId === "Thumbnail") {
-    await renderStill({
-      composition,
-      serveUrl,
-      output: outPath,
-      inputProps: { script },
-    });
+    await timer.time(
+      "render_still",
+      () =>
+        renderStill({
+          composition,
+          serveUrl,
+          output: outPath,
+          inputProps: { script },
+        }),
+    );
   } else {
-    await renderMedia({
-      composition,
-      serveUrl,
-      codec: "h264",
-      outputLocation: outPath,
-      inputProps: { script },
-      concurrency: values.concurrency ? Number(values.concurrency) : null,
-    });
+    const totalFrames = composition.durationInFrames;
+    let lastPct = -1;
+    const renderStart = Date.now();
+    await timer.time(
+      "render_media",
+      () =>
+        renderMedia({
+          composition,
+          serveUrl,
+          codec: "h264",
+          outputLocation: outPath,
+          inputProps: { script },
+          concurrency,
+          onProgress: ({ renderedFrames, encodedFrames }) => {
+            const pct = Math.floor((renderedFrames / totalFrames) * 100);
+            if (pct > lastPct && pct % 10 === 0) {
+              lastPct = pct;
+              const elapsed = (Date.now() - renderStart) / 1000;
+              const fps = renderedFrames / elapsed || 0;
+              const eta = fps > 0 ? (totalFrames - renderedFrames) / fps : 0;
+              console.log(
+                `[render] ${pct}% (${renderedFrames}/${totalFrames} rendered, ${encodedFrames} encoded, ${fps.toFixed(1)} fps, ETA ${eta.toFixed(0)}s)`,
+              );
+            }
+          },
+        }),
+      { totalFrames, concurrency, width: composition.width, height: composition.height },
+    );
   }
 
+  const timingPath = await timer.flush();
+  timer.printSummary();
+  console.log(`[compose] timing log: ${timingPath}`);
   console.log(`[compose] wrote ${outPath}`);
 }
 

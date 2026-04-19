@@ -5,10 +5,11 @@ import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { TopicSchema, type Scene, type Script, type Topic } from "./types.js";
+import { Timer } from "./timing.js";
 import { generateScript } from "../providers/anthropic.js";
 import { synthesize } from "../providers/polly.js";
 import { generateBroll } from "../providers/veo.js";
-import { generateThumbnailBackground } from "../providers/nanobanana.js";
+import { generateImage } from "../providers/nanobanana.js";
 import { searchStockVideo, searchStockImage } from "../providers/stock.js";
 
 const TopicsFileSchema = z.object({ topics: z.array(TopicSchema) });
@@ -42,11 +43,13 @@ function printMusicSuggestions(script: Script): void {
   console.log("");
 }
 
-async function generateVoice(script: Script): Promise<void> {
+async function generateVoice(script: Script, timer: Timer): Promise<void> {
   const mp3Path = join(PUBLIC_DIR, "voice", `${script.slug}.mp3`);
   const marksPath = join(PUBLIC_DIR, "speech_marks", `${script.slug}.json`);
   console.log(`[voice] synthesizing ${mp3Path}`);
-  await synthesize(script.full_narration, { mp3Path, marksPath });
+  await timer.time("voice_synthesis", () =>
+    synthesize(script.full_narration, { mp3Path, marksPath }),
+  );
   console.log(`[voice] done`);
 }
 
@@ -54,6 +57,7 @@ async function resolveBrollScene(
   scene: Scene,
   dir: string,
   opts: { fast: boolean; stockOnly: boolean; aiOnly: boolean },
+  timer: Timer,
 ): Promise<void> {
   if (scene.visual.kind !== "broll") return;
   const outputPath = join(dir, `${scene.id}.mp4`);
@@ -62,12 +66,17 @@ async function resolveBrollScene(
 
   if (!opts.aiOnly) {
     try {
-      const found = await searchStockVideo({
-        query: search_query,
-        outputPath,
-        durationSeconds: duration,
-        orientation: "portrait",
-      });
+      const found = await timer.time(
+        "broll_stock_search",
+        () =>
+          searchStockVideo({
+            query: search_query,
+            outputPath,
+            durationSeconds: duration,
+            orientation: "portrait",
+          }),
+        { sceneId: scene.id, query: search_query },
+      );
       if (found) {
         console.log(`[broll] ${scene.id}: stock hit ("${search_query}")`);
         return;
@@ -84,40 +93,52 @@ async function resolveBrollScene(
   }
 
   console.log(`[broll] ${scene.id}: Veo ${opts.fast ? "fast" : "standard"} (${duration}s)`);
-  await generateBroll({
-    prompt,
-    outputPath,
-    durationSeconds: duration,
-    aspectRatio: "9:16",
-    fast: opts.fast,
-  });
+  await timer.time(
+    "broll_veo",
+    () =>
+      generateBroll({
+        prompt,
+        outputPath,
+        durationSeconds: duration,
+        aspectRatio: "9:16",
+        fast: opts.fast,
+      }),
+    { sceneId: scene.id, fast: opts.fast, durationSeconds: duration },
+  );
 }
 
 async function generateAllBroll(
   script: Script,
   opts: { fast: boolean; stockOnly: boolean; aiOnly: boolean },
+  timer: Timer,
 ): Promise<void> {
   const brollScenes = script.scenes.filter((s) => s.visual.kind === "broll");
   if (brollScenes.length === 0) return;
   const dir = join(PUBLIC_DIR, "broll", script.slug);
   await mkdir(dir, { recursive: true });
-  await Promise.all(brollScenes.map((scene) => resolveBrollScene(scene, dir, opts)));
+  await Promise.all(brollScenes.map((scene) => resolveBrollScene(scene, dir, opts, timer)));
   console.log(`[broll] done (${brollScenes.length} scenes)`);
 }
 
 async function generateThumbnail(
   script: Script,
   opts: { stockOnly: boolean; aiOnly: boolean },
+  timer: Timer,
 ): Promise<void> {
   const outputPath = join(PUBLIC_DIR, "thumbnails", `${script.slug}-bg.png`);
 
   if (!opts.aiOnly) {
     try {
-      const found = await searchStockImage({
-        query: script.thumbnail_search_query,
-        outputPath,
-        orientation: "landscape",
-      });
+      const found = await timer.time(
+        "thumbnail_stock_search",
+        () =>
+          searchStockImage({
+            query: script.thumbnail_search_query,
+            outputPath,
+            orientation: "landscape",
+          }),
+        { query: script.thumbnail_search_query },
+      );
       if (found) {
         console.log(`[thumbnail] stock hit ("${script.thumbnail_search_query}")`);
         return;
@@ -134,11 +155,38 @@ async function generateThumbnail(
   }
 
   console.log(`[thumbnail] nano-banana ${outputPath}`);
-  await generateThumbnailBackground({
-    prompt: script.thumbnail_prompt,
-    outputPath,
-    aspectRatio: "16:9",
-  });
+  await timer.time("thumbnail_nanobanana", () =>
+    generateImage({
+      prompt: script.thumbnail_prompt,
+      outputPath,
+      aspectRatio: "16:9",
+    }),
+  );
+}
+
+async function generateAllInstruments(script: Script, timer: Timer): Promise<void> {
+  const imageScenes = script.scenes.filter((s) => s.visual.kind === "image");
+  if (imageScenes.length === 0) return;
+  const dir = join(PUBLIC_DIR, "images", script.slug);
+  await mkdir(dir, { recursive: true });
+  await Promise.all(
+    imageScenes.map(async (scene) => {
+      if (scene.visual.kind !== "image") return;
+      const outputPath = join(dir, `${scene.id}.png`);
+      console.log(`[image] ${scene.id}: nano-banana`);
+      await timer.time(
+        "instrument_nanobanana",
+        () =>
+          generateImage({
+            prompt: scene.visual.kind === "image" ? scene.visual.prompt : "",
+            outputPath,
+            aspectRatio: "9:16",
+          }),
+        { sceneId: scene.id },
+      );
+    }),
+  );
+  console.log(`[image] done (${imageScenes.length} scenes)`);
 }
 
 async function main() {
@@ -148,6 +196,7 @@ async function main() {
       "skip-voice": { type: "boolean", default: false },
       "skip-broll": { type: "boolean", default: false },
       "skip-thumbnail": { type: "boolean", default: false },
+      "skip-images": { type: "boolean", default: false },
       standard: { type: "boolean", default: false },
       "stock-only": { type: "boolean", default: false },
       "ai-only": { type: "boolean", default: false },
@@ -168,8 +217,10 @@ async function main() {
   const topic = await loadTopic(values.topic);
   console.log(`[pipeline] ${topic.slug}: "${topic.title}" (${topic.duration_seconds}s, ${topic.platform})`);
 
-  const script = await generateScript(topic);
-  await persistScript(script);
+  const timer = new Timer(`generate-${topic.slug}`);
+
+  const script = await timer.time("claude_script_generation", () => generateScript(topic));
+  await timer.time("persist_script_json", () => persistScript(script));
   console.log(`[pipeline] script: ${script.scenes.length} scenes, ${script.full_narration.split(/\s+/).length} words`);
 
   const sourceOpts = {
@@ -178,14 +229,19 @@ async function main() {
   };
 
   const tasks: Promise<void>[] = [];
-  if (!values["skip-voice"]) tasks.push(generateVoice(script));
+  if (!values["skip-voice"]) tasks.push(generateVoice(script, timer));
   if (!values["skip-broll"]) {
-    tasks.push(generateAllBroll(script, { fast: !values.standard, ...sourceOpts }));
+    tasks.push(generateAllBroll(script, { fast: !values.standard, ...sourceOpts }, timer));
   }
-  if (!values["skip-thumbnail"]) tasks.push(generateThumbnail(script, sourceOpts));
+  if (!values["skip-thumbnail"]) tasks.push(generateThumbnail(script, sourceOpts, timer));
+  if (!values["skip-images"]) tasks.push(generateAllInstruments(script, timer));
 
-  await Promise.all(tasks);
+  await timer.time("assets_parallel_fanout", () => Promise.all(tasks));
   printMusicSuggestions(script);
+
+  const timingPath = await timer.flush();
+  timer.printSummary();
+  console.log(`[pipeline] timing log: ${timingPath}`);
   console.log(`[pipeline] complete. Review via: npm run studio`);
 }
 
