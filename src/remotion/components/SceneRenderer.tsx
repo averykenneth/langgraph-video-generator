@@ -1,5 +1,14 @@
-import { useState, type ReactNode } from "react";
-import { AbsoluteFill, Img, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  AbsoluteFill,
+  Img,
+  OffthreadVideo,
+  continueRender,
+  delayRender,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
 import { interpolate } from "remotion";
 import type { Scene, Transition, Zoom } from "../../pipeline/types.js";
 import {
@@ -23,13 +32,10 @@ export const SceneRenderer: React.FC<Props> = ({ scene, slug, orientation }) => 
   const inner = (() => {
     if (visual.kind === "broll") {
       return (
-        <AbsoluteFill style={{ overflow: "hidden" }}>
-          <OffthreadVideo
-            src={staticFile(`broll/${slug}/${scene.id}.mp4`)}
-            muted
-            style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          />
-        </AbsoluteFill>
+        <SafeVideo
+          src={staticFile(`broll/${slug}/${scene.id}.mp4`)}
+          fallbackLabel={`b-roll missing for ${scene.id}`}
+        />
       );
     }
 
@@ -195,6 +201,58 @@ const TransitionIn: React.FC<{ transition: Transition; children: ReactNode }> = 
   }
 
   return <>{children}</>;
+};
+
+const SafeVideo: React.FC<{ src: string; fallbackLabel: string }> = ({ src, fallbackLabel }) => {
+  const [status, setStatus] = useState<"checking" | "ok" | "missing">("checking");
+  const [handle] = useState(() => delayRender(`video-exists-${src}`));
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(src, { method: "HEAD" })
+      .then((r) => {
+        if (cancelled) return;
+        setStatus(r.ok ? "ok" : "missing");
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("missing");
+      })
+      .finally(() => {
+        if (!cancelled) continueRender(handle);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [src, handle]);
+
+  if (status === "missing") {
+    return (
+      <AbsoluteFill
+        style={{
+          background: "radial-gradient(ellipse at center, #1f2937 0%, #030712 100%)",
+          justifyContent: "center",
+          alignItems: "center",
+          color: "#475569",
+          fontFamily: "ui-monospace, monospace",
+          fontSize: 24,
+          padding: 40,
+          textAlign: "center",
+        }}
+      >
+        {fallbackLabel}
+      </AbsoluteFill>
+    );
+  }
+  if (status === "checking") return <AbsoluteFill style={{ backgroundColor: "#000" }} />;
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      <OffthreadVideo
+        src={src}
+        muted
+        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+      />
+    </AbsoluteFill>
+  );
 };
 
 const SafeImage: React.FC<{ src: string; fit: "cover" | "contain"; fallbackLabel: string }> = ({

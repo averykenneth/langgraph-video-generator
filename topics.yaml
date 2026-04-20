@@ -31,3 +31,16 @@ topics:
     assets:
       simulator_frequency: "109.5"
       chart: "KJFK ILS RWY 4R"
+
+  - slug: cabin-lights-dimmed
+    title: "Why Cabin Lights Dim for Landing"
+    angle: "Flight attendants don't dim the cabin so you can sleep. The real reason could save your life in 90 seconds."
+    audience: "anyone who's ever flown"
+    duration_seconds: 50
+    platform: short
+    key_points:
+      - "Cabin lights dim only on takeoff and landing — the most dangerous phases of flight"
+      - "Human eyes need 10-30 minutes to fully adapt from bright light to darkness"
+      - "If something goes wrong, your eyes are already adjusted to see emergency exit lighting"
+      - "FAA requires evacuation in 90 seconds — no time for your pupils to catch up"
+      - "Same reason window shades go up: lets crew see outside conditions and aids rescue visibility"

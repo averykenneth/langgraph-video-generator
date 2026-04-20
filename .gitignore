@@ -29,6 +29,7 @@ renders/
 !assets/**/*.mp4
 
 # Pipeline intermediates
+public/
 broll/
 voice/
 speech_marks/

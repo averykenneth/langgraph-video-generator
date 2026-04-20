@@ -12,6 +12,8 @@
     "render:long": "remotion render src/remotion/index.ts Long out/long.mp4",
     "render:thumbnail": "remotion still src/remotion/index.ts Thumbnail out/thumbnail.png",
     "capture:sim": "tsx src/assets/capture-simulator.ts",
+    "update:video-library": "tsx src/pipeline/update-video-library.ts",
+    "update:source-images-library": "tsx src/pipeline/update-source-images-library.ts",
     "publish:youtube": "tsx src/publish/youtube.ts",
     "publish:tiktok": "tsx src/publish/tiktok.ts",
     "typecheck": "tsc --noEmit"

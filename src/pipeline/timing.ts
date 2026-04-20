@@ -9,6 +9,7 @@ type Entry = {
 };
 
 const TIMING_DIR = process.env.TIMING_DIR ?? "debug/timing";
+const HEARTBEAT_INTERVAL_MS = Number(process.env.PIPELINE_HEARTBEAT_MS ?? "15000");
 
 export class Timer {
   private entries: Entry[] = [];
@@ -27,6 +28,14 @@ export class Timer {
     metadata?: Record<string, unknown>,
   ): Promise<T> {
     const start = Date.now();
+    const sceneId = typeof metadata?.sceneId === "string" ? ` ${metadata.sceneId}` : "";
+    const heartbeat =
+      HEARTBEAT_INTERVAL_MS > 0
+        ? setInterval(() => {
+            const elapsed = ((Date.now() - start) / 1000).toFixed(0);
+            console.log(`[${step}${sceneId}] still running (${elapsed}s)`);
+          }, HEARTBEAT_INTERVAL_MS)
+        : null;
     try {
       const result = await fn();
       this.entries.push({ step, ms: Date.now() - start, ok: true, metadata });
@@ -39,6 +48,8 @@ export class Timer {
         metadata: { ...metadata, error: (err as Error).message },
       });
       throw err;
+    } finally {
+      if (heartbeat) clearInterval(heartbeat);
     }
   }
 

@@ -24,11 +24,18 @@ export async function generateImage(opts: ImageOptions): Promise<string> {
     },
   });
 
-  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  const candidate = response.candidates?.[0];
+  const parts = candidate?.content?.parts ?? [];
   const imagePart = parts.find((p) => p.inlineData?.data);
   const data = imagePart?.inlineData?.data;
   if (!data) {
-    throw new Error("nano-banana returned no image bytes");
+    const textPart = parts.find((p) => typeof p.text === "string" && p.text.length > 0);
+    const detail = textPart?.text
+      ? ` (model returned text: "${textPart.text.slice(0, 200)}")`
+      : candidate?.finishReason
+        ? ` (finishReason: ${candidate.finishReason})`
+        : "";
+    throw new Error(`nano-banana returned no image bytes${detail}`);
   }
 
   await mkdir(dirname(opts.outputPath), { recursive: true });

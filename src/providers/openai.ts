@@ -161,6 +161,7 @@ export async function generateScript(topic: Topic): Promise<Script> {
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const t0 = Date.now();
+    console.log(`[openai] requesting ${MODEL} (attempt ${attempt}/${maxAttempts})...`);
     try {
       const rawResponse = await callOpenAI(SYSTEM_INSTRUCTIONS, user);
       lastRaw = rawResponse;

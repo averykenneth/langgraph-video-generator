@@ -134,7 +134,7 @@
       "character": "build",
       "description": "Cinematic trailer riser — starts soft, builds over ~1.6s, climaxes at 1621ms, then decays. The CLIMAX is the payoff, not the start.",
       "use_for": ["building anticipation before a reveal", "the scene BEFORE a big payoff"],
-      "avoid_when": ["you want instant impact — use `boom` or `whoosh`"],
+      "avoid_when": ["you want instant impact — use `whoosh`"],
       "pairs_with": ["flash", "whoosh", "cut"],
       "placement_hint": "CRITICAL: onset is 1621ms. Place at_ms = (scene_end_ms - 1621) so the climax lands exactly on the cut into the next (payoff) scene.",
       "alias_of": "cinematic-trailer-riser-790"
@@ -168,21 +168,6 @@
       "avoid_when": ["calm educational beats — it signals chaos"],
       "pairs_with": ["whip", "flash", "cut"],
       "placement_hint": "at_ms=0 on the pattern-interrupt scene. Short onset — no back-timing needed."
-    },
-    {
-      "id": "broken-radio-frequency-signal-2563",
-      "file": "sfx/broken-radio-frequency-signal-2563.mp3",
-      "category": "radio",
-      "duration_ms": 6220,
-      "onset_ms": 3173,
-      "default_gain_db": -6,
-      "loudness_lufs": -14.7,
-      "character": "noisy",
-      "description": "Broken/distorted radio transmission — squelches, frequency hunting, static bursts. Long sample (6.2s) with the main squelch at 3.1s. Aviation-native texture.",
-      "use_for": ["ATC scene texture", "bad-radio-day illustration", "frequency-tuning moments", "comm-failure beats"],
-      "avoid_when": ["clean narration scenes — it will fight the voice"],
-      "pairs_with": ["cut", "fade"],
-      "placement_hint": "Long tail — give it a scene with 4+ seconds of space. Onset 3173ms; if you want the squelch on a specific beat, at_ms = beat_ms - 3173. Consider gain_db: -10 or lower if narration is present."
     },
     {
       "id": "fast-wall-clock-ticking-1063",

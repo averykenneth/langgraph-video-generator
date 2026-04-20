@@ -159,13 +159,19 @@ async function generateThumbnail(
   }
 
   console.log(`[thumbnail] nano-banana ${outputPath}`);
-  await timer.time("thumbnail_nanobanana", () =>
-    generateImage({
-      prompt: script.thumbnail_prompt,
-      outputPath,
-      aspectRatio: "16:9",
-    }),
-  );
+  try {
+    await timer.time("thumbnail_nanobanana", () =>
+      generateImage({
+        prompt: script.thumbnail_prompt,
+        outputPath,
+        aspectRatio: "16:9",
+      }),
+    );
+  } catch (err) {
+    console.warn(
+      `[thumbnail] nano-banana failed (${(err as Error).message}) — thumbnail will have no background`,
+    );
+  }
 }
 
 async function generateAllInstruments(script: Script, timer: Timer): Promise<void> {
@@ -178,16 +184,22 @@ async function generateAllInstruments(script: Script, timer: Timer): Promise<voi
       if (scene.visual.kind !== "image") return;
       const outputPath = join(dir, `${scene.id}.png`);
       console.log(`[image] ${scene.id}: nano-banana`);
-      await timer.time(
-        "instrument_nanobanana",
-        () =>
-          generateImage({
-            prompt: scene.visual.kind === "image" ? scene.visual.prompt : "",
-            outputPath,
-            aspectRatio: "9:16",
-          }),
-        { sceneId: scene.id },
-      );
+      try {
+        await timer.time(
+          "instrument_nanobanana",
+          () =>
+            generateImage({
+              prompt: scene.visual.kind === "image" ? scene.visual.prompt : "",
+              outputPath,
+              aspectRatio: "9:16",
+            }),
+          { sceneId: scene.id },
+        );
+      } catch (err) {
+        console.warn(
+          `[image] ${scene.id}: nano-banana failed (${(err as Error).message}) — scene will have no image`,
+        );
+      }
     }),
   );
   console.log(`[image] done (${imageScenes.length} scenes)`);

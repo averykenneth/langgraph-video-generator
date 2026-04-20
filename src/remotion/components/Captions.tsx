@@ -27,28 +27,37 @@ type Phrase = {
   words: SpeechMark[];
 };
 
+// Approx duration of the spoken last word — Google TTS doesn't give us word-end
+// times, so we estimate from word length (roughly 70ms per character, clamped).
+function estimateWordDurationMs(value: string): number {
+  return Math.max(180, Math.min(700, value.length * 70));
+}
+
+const TRAILING_HOLD_MS = 400;
+
 function chunkIntoPhrases(words: SpeechMark[]): Phrase[] {
   const phrases: Phrase[] = [];
   let current: SpeechMark[] = [];
+  const flush = () => {
+    if (current.length === 0) return;
+    const first = current[0]!;
+    const last = current[current.length - 1]!;
+    const provisionalEnd = last.time + estimateWordDurationMs(last.value) + TRAILING_HOLD_MS;
+    phrases.push({ startMs: first.time, endMs: provisionalEnd, words: current });
+    current = [];
+  };
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     if (!w) continue;
     const prev = current[current.length - 1];
     const gapTooBig = prev ? w.time - prev.time > PAUSE_MS + 200 : false;
-    if (current.length >= MAX_WORDS || gapTooBig) {
-      if (current.length > 0) {
-        const first = current[0]!;
-        const last = current[current.length - 1]!;
-        phrases.push({ startMs: first.time, endMs: last.time, words: current });
-      }
-      current = [];
-    }
+    if (current.length >= MAX_WORDS || gapTooBig) flush();
     current.push(w);
   }
-  if (current.length > 0) {
-    const first = current[0]!;
-    const last = current[current.length - 1]!;
-    phrases.push({ startMs: first.time, endMs: last.time + 400, words: current });
+  flush();
+  // Hold each phrase until the next one starts (caption-style), so there's no flicker gap.
+  for (let i = 0; i < phrases.length - 1; i++) {
+    phrases[i]!.endMs = Math.max(phrases[i]!.endMs, phrases[i + 1]!.startMs);
   }
   return phrases;
 }
