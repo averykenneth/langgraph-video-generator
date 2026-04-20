@@ -1,16 +1,15 @@
 import "./env.js";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
-import { TopicSchema, type Scene, type Script, type Topic } from "./types.js";
+import { TopicSchema, type Script, type Topic } from "./types.js";
 import { Timer } from "./timing.js";
 import { generateScript } from "../providers/openai.js";
 import { synthesize } from "../providers/google-tts.js";
-import { generateBroll } from "../providers/veo.js";
-import { generateImage } from "../providers/nanobanana.js";
-import { searchStockVideo, searchStockImage } from "../providers/stock.js";
+import { findVideoById, VIDEO_LIBRARY } from "./video-library.js";
+import { findSourceImageById, SOURCE_IMAGE_LIBRARY } from "./source-image-library.js";
 
 const TopicsFileSchema = z.object({ topics: z.array(TopicSchema) });
 
@@ -26,6 +25,50 @@ async function loadTopic(slug: string): Promise<Topic> {
     );
   }
   return topic;
+}
+
+function resolveLocalReferences(script: Script): { script: Script; errors: string[] } {
+  const errors: string[] = [];
+  const scenes = script.scenes.map((scene) => {
+    if (scene.visual.kind === "local_video") {
+      const entry = findVideoById(scene.visual.id);
+      if (!entry) {
+        errors.push(
+          `scene "${scene.id}": local_video id "${scene.visual.id}" not in video library. Available: ${VIDEO_LIBRARY.map((v) => v.id).join(", ") || "(none)"}`,
+        );
+        return scene;
+      }
+      return { ...scene, visual: { ...scene.visual, file: entry.file } };
+    }
+    if (scene.visual.kind === "local_image") {
+      const entry = findSourceImageById(scene.visual.id);
+      if (!entry) {
+        errors.push(
+          `scene "${scene.id}": local_image id "${scene.visual.id}" not in source image library. Available: ${SOURCE_IMAGE_LIBRARY.map((i) => i.id).join(", ") || "(none)"}`,
+        );
+        return scene;
+      }
+      return { ...scene, visual: { ...scene.visual, file: entry.file } };
+    }
+    return scene;
+  });
+
+  let thumbnailFile = script.thumbnail_image_file;
+  if (script.thumbnail_image_id) {
+    const thumb = findSourceImageById(script.thumbnail_image_id);
+    if (!thumb) {
+      errors.push(
+        `thumbnail_image_id "${script.thumbnail_image_id}" not in source image library. Available: ${SOURCE_IMAGE_LIBRARY.map((i) => i.id).join(", ") || "(none)"}`,
+      );
+    } else {
+      thumbnailFile = thumb.file;
+    }
+  }
+
+  return {
+    script: { ...script, scenes, thumbnail_image_file: thumbnailFile },
+    errors,
+  };
 }
 
 async function persistScript(script: Script): Promise<void> {
@@ -53,156 +96,19 @@ async function generateVoice(script: Script, timer: Timer): Promise<void> {
   console.log(`[voice] done`);
 }
 
-async function resolveBrollScene(
-  scene: Scene,
-  dir: string,
-  opts: { fast: boolean; stockOnly: boolean; aiOnly: boolean },
-  timer: Timer,
-): Promise<void> {
-  if (scene.visual.kind !== "broll") return;
-  const outputPath = join(dir, `${scene.id}.mp4`);
-  const duration = Math.max(2, Math.round(scene.end_seconds - scene.start_seconds));
-  const { search_query, prompt } = scene.visual;
-
-  if (!opts.aiOnly) {
-    try {
-      const found = await timer.time(
-        "broll_stock_search",
-        () =>
-          searchStockVideo({
-            query: search_query,
-            outputPath,
-            durationSeconds: duration,
-            orientation: "portrait",
-          }),
-        { sceneId: scene.id, query: search_query },
-      );
-      if (found) {
-        console.log(`[broll] ${scene.id}: stock hit ("${search_query}")`);
-        return;
-      }
-      console.log(`[broll] ${scene.id}: stock miss, falling back to Veo`);
-    } catch (err) {
-      console.warn(`[broll] ${scene.id}: stock error (${(err as Error).message}), falling back to Veo`);
+function reportLocalAssetUsage(script: Script): void {
+  const counts = new Map<string, number>();
+  for (const scene of script.scenes) {
+    const k = scene.visual.kind;
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  const summary = [...counts.entries()].map(([k, n]) => `${k}:${n}`).join(", ");
+  console.log(`[pipeline] scene visual mix — ${summary}`);
+  for (const scene of script.scenes) {
+    if (scene.visual.kind === "local_video" || scene.visual.kind === "local_image") {
+      console.log(`  - ${scene.id} → ${scene.visual.kind} "${scene.visual.id}" (${scene.visual.file ?? "(unresolved)"})`);
     }
   }
-
-  if (opts.stockOnly) {
-    console.warn(`[broll] ${scene.id}: no stock match and --stock-only set — scene will have no footage`);
-    return;
-  }
-
-  console.log(`[broll] ${scene.id}: Veo ${opts.fast ? "fast" : "standard"} (${duration}s)`);
-  try {
-    await timer.time(
-      "broll_veo",
-      () =>
-        generateBroll({
-          prompt,
-          outputPath,
-          durationSeconds: duration,
-          aspectRatio: "9:16",
-          fast: opts.fast,
-        }),
-      { sceneId: scene.id, fast: opts.fast, durationSeconds: duration },
-    );
-  } catch (err) {
-    console.warn(`[broll] ${scene.id}: Veo failed (${(err as Error).message}) — scene will have no footage`);
-  }
-}
-
-async function generateAllBroll(
-  script: Script,
-  opts: { fast: boolean; stockOnly: boolean; aiOnly: boolean },
-  timer: Timer,
-): Promise<void> {
-  const brollScenes = script.scenes.filter((s) => s.visual.kind === "broll");
-  if (brollScenes.length === 0) return;
-  const dir = join(PUBLIC_DIR, "broll", script.slug);
-  await mkdir(dir, { recursive: true });
-  await Promise.all(brollScenes.map((scene) => resolveBrollScene(scene, dir, opts, timer)));
-  console.log(`[broll] done (${brollScenes.length} scenes)`);
-}
-
-async function generateThumbnail(
-  script: Script,
-  opts: { stockOnly: boolean; aiOnly: boolean },
-  timer: Timer,
-): Promise<void> {
-  const outputPath = join(PUBLIC_DIR, "thumbnails", `${script.slug}-bg.png`);
-
-  if (!opts.aiOnly) {
-    try {
-      const found = await timer.time(
-        "thumbnail_stock_search",
-        () =>
-          searchStockImage({
-            query: script.thumbnail_search_query,
-            outputPath,
-            orientation: "landscape",
-          }),
-        { query: script.thumbnail_search_query },
-      );
-      if (found) {
-        console.log(`[thumbnail] stock hit ("${script.thumbnail_search_query}")`);
-        return;
-      }
-      console.log(`[thumbnail] stock miss, falling back to nano-banana`);
-    } catch (err) {
-      console.warn(`[thumbnail] stock error (${(err as Error).message}), falling back to nano-banana`);
-    }
-  }
-
-  if (opts.stockOnly) {
-    console.warn(`[thumbnail] no stock match and --stock-only set — thumbnail will have no background`);
-    return;
-  }
-
-  console.log(`[thumbnail] nano-banana ${outputPath}`);
-  try {
-    await timer.time("thumbnail_nanobanana", () =>
-      generateImage({
-        prompt: script.thumbnail_prompt,
-        outputPath,
-        aspectRatio: "16:9",
-      }),
-    );
-  } catch (err) {
-    console.warn(
-      `[thumbnail] nano-banana failed (${(err as Error).message}) — thumbnail will have no background`,
-    );
-  }
-}
-
-async function generateAllInstruments(script: Script, timer: Timer): Promise<void> {
-  const imageScenes = script.scenes.filter((s) => s.visual.kind === "image");
-  if (imageScenes.length === 0) return;
-  const dir = join(PUBLIC_DIR, "images", script.slug);
-  await mkdir(dir, { recursive: true });
-  await Promise.all(
-    imageScenes.map(async (scene) => {
-      if (scene.visual.kind !== "image") return;
-      const outputPath = join(dir, `${scene.id}.png`);
-      console.log(`[image] ${scene.id}: nano-banana`);
-      try {
-        await timer.time(
-          "instrument_nanobanana",
-          () =>
-            generateImage({
-              prompt: scene.visual.kind === "image" ? scene.visual.prompt : "",
-              outputPath,
-              aspectRatio: "9:16",
-            }),
-          { sceneId: scene.id },
-        );
-      } catch (err) {
-        console.warn(
-          `[image] ${scene.id}: nano-banana failed (${(err as Error).message}) — scene will have no image`,
-        );
-      }
-    }),
-  );
-  console.log(`[image] done (${imageScenes.length} scenes)`);
 }
 
 async function main() {
@@ -210,49 +116,42 @@ async function main() {
     options: {
       topic: { type: "string", short: "t" },
       "skip-voice": { type: "boolean", default: false },
-      "skip-broll": { type: "boolean", default: false },
-      "skip-thumbnail": { type: "boolean", default: false },
-      "skip-images": { type: "boolean", default: false },
-      standard: { type: "boolean", default: false },
-      "stock-only": { type: "boolean", default: false },
-      "ai-only": { type: "boolean", default: false },
     },
   });
 
   if (!values.topic) {
     console.error(
-      "Usage: npm run generate -- --topic <slug> [--skip-voice] [--skip-broll] [--skip-thumbnail] [--standard] [--stock-only] [--ai-only]",
+      "Usage: npm run generate -- --topic <slug> [--skip-voice]",
     );
-    process.exit(1);
-  }
-  if (values["stock-only"] && values["ai-only"]) {
-    console.error("--stock-only and --ai-only are mutually exclusive");
     process.exit(1);
   }
 
   const topic = await loadTopic(values.topic);
   console.log(`[pipeline] ${topic.slug}: "${topic.title}" (${topic.duration_seconds}s, ${topic.platform})`);
+  console.log(
+    `[pipeline] libraries: ${VIDEO_LIBRARY.length} videos, ${SOURCE_IMAGE_LIBRARY.length} source images`,
+  );
 
   const timer = new Timer(`generate-${topic.slug}`);
 
-  const script = await timer.time("claude_script_generation", () => generateScript(topic));
+  const rawScript = await timer.time("claude_script_generation", () => generateScript(topic));
+  const { script, errors } = resolveLocalReferences(rawScript);
+  if (errors.length > 0) {
+    console.error(`[pipeline] script references ${errors.length} unknown local asset(s):`);
+    for (const e of errors) console.error(`  - ${e}`);
+    console.error(
+      `[pipeline] aborting. Either add the missing assets (/update-video-library, /update-source-images-library) and rerun, or regenerate the script.`,
+    );
+    process.exit(1);
+  }
+
   await timer.time("persist_script_json", () => persistScript(script));
   console.log(`[pipeline] script: ${script.scenes.length} scenes, ${script.full_narration.split(/\s+/).length} words`);
+  reportLocalAssetUsage(script);
 
-  const sourceOpts = {
-    stockOnly: values["stock-only"] ?? false,
-    aiOnly: values["ai-only"] ?? false,
-  };
-
-  const tasks: Promise<void>[] = [];
-  if (!values["skip-voice"]) tasks.push(generateVoice(script, timer));
-  if (!values["skip-broll"]) {
-    tasks.push(generateAllBroll(script, { fast: !values.standard, ...sourceOpts }, timer));
+  if (!values["skip-voice"]) {
+    await generateVoice(script, timer);
   }
-  if (!values["skip-thumbnail"]) tasks.push(generateThumbnail(script, sourceOpts, timer));
-  if (!values["skip-images"]) tasks.push(generateAllInstruments(script, timer));
-
-  await timer.time("assets_parallel_fanout", () => Promise.all(tasks));
   printMusicSuggestions(script);
 
   const timingPath = await timer.flush();

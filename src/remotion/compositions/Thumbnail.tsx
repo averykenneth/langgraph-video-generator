@@ -2,21 +2,23 @@ import { AbsoluteFill, Img, staticFile } from "remotion";
 import type { Script } from "../../pipeline/types.js";
 
 export const Thumbnail: React.FC<{ script: Script }> = ({ script }) => {
-  const bg = staticFile(`thumbnails/${script.slug}-bg.png`);
+  const bg = script.thumbnail_image_file ? staticFile(script.thumbnail_image_file) : null;
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#050810" }}>
-      <Img
-        src={bg}
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          filter: "brightness(0.55)",
-        }}
-      />
+      {bg ? (
+        <Img
+          src={bg}
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            filter: "brightness(0.55)",
+          }}
+        />
+      ) : null}
       <AbsoluteFill
         style={{
           justifyContent: "center",

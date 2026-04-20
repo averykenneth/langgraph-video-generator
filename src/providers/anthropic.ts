@@ -3,6 +3,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ScriptSchema, type Script, type Topic } from "../pipeline/types.js";
 import { renderSfxLibraryForPrompt } from "../pipeline/sfx-library.js";
+import { renderVideoLibraryForPrompt, VIDEO_LIBRARY } from "../pipeline/video-library.js";
+import {
+  renderSourceImageLibraryForPrompt,
+  SOURCE_IMAGE_LIBRARY,
+} from "../pipeline/source-image-library.js";
 
 const DEBUG_DIR = process.env.CLAUDE_DEBUG_DIR ?? "debug/claude";
 
@@ -63,21 +68,29 @@ Every video MUST have: a "boom" or "flash" on scene 0, at least one "whoosh" tra
 - YouTube Shorts: Title does more work than hashtags. Title includes the concept searched for ("VOR," "ILS").
 - Long (16:9): 2-4 minutes, no filler.
 
-## Visual types
-- \`image\`: AI-generated still image via nano-banana. USE FOR: VOR indicators, ILS displays, instrument gauges, attitude indicators, HSI/CDI close-ups, flight path diagrams, weather overlays, any labeled instrument or diagram the narration refers to. Emit \`prompt\` — a precise visual description including exact readings (radial, deflection, frequency, altitude) the narration calls out. Example: "Close-up of a VOR CDI indicator showing a 2-dot left needle deflection with a lit green TO flag, tuned to 113.2, dark cockpit panel background, high contrast readable numbers, photorealistic."
-- \`component\`: animated text overlays ONLY. Valid names: TitleCard, FrequencyDisplay, CheckrideCountdown, ATCRadioWave. Do NOT use \`component\` for instruments, diagrams, or gauges — those are \`image\`.
+## Visual types — LOCAL-FIRST
+
+You are NOT generating or downloading footage. Every visual is either a local asset picked by id from the libraries below, or a code-rendered element (component/simulator/chart). If no library asset fits, use \`component\` rather than inventing a prompt.
+
+- \`local_video\`: reference a clip from the VIDEO LIBRARY by its \`id\`. Emit \`{ "kind": "local_video", "id": "<exact-id>" }\`. USE FOR: ambient b-roll, establishing shots, cockpit POV clips, runway/sky/airport ambience. Match the scene's mood, duration, and subject to the library entry's \`description\`, \`tags\`, \`use_for\`, \`aviation_relevance\`, \`time_of_day\`, and \`motion\`.
+- \`local_image\`: reference a still from the SOURCE IMAGE LIBRARY by its \`id\`. Emit \`{ "kind": "local_image", "id": "<exact-id>" }\`. USE FOR: labeled diagrams, instrument close-ups, CDI/VOR/ILS illustrations, cockpit panel stills, teaching visuals. Use \`text_content\` on entries to match visible labels to what narration calls out (e.g. if narration says "TO/FROM flag", pick an image whose \`text_content\` includes "TO" and "FR").
+- \`component\`: animated text overlays ONLY. Valid names: TitleCard, FrequencyDisplay, CheckrideCountdown, ATCRadioWave. Use for title cards, frequency callouts, and animated text beats. Do NOT use \`component\` for instruments/diagrams/gauges — those are \`local_image\`.
 - \`simulator\`: authentic cockpit POV from MSFS/X-Plane. Pair with Topic.assets.simulator_frequency when present.
 - \`chart\`: approach plates, SIDs/STARs, airport diagrams. Use Topic.assets.chart when present.
-- \`broll\`: ambience ONLY — clouds, runways, silhouettes. Muted. Never instruments/charts/cockpit interiors.
-  - Emit BOTH \`prompt\` (cinematic Veo prompt — lens, time of day, move, mood) AND \`search_query\` (2-5 plain keywords for Pexels: "cessna runway sunset"). Stock is tried first; the cinematic prompt is a fallback.
 
-## Image prompts (critical)
-When you emit an \`image\` visual, the prompt MUST include:
-- The exact instrument or subject, named precisely (not "a gauge" — "a VOR OBS indicator" or "an attitude indicator showing 30° right bank").
-- The specific reading or state the narration references in that scene.
-- Framing instruction: "close-up", "top-down", "slight 3/4 angle" — match the scene beat.
-- Style: "photorealistic, high-contrast, dark cockpit panel background, readable numbers, no text annotations added" keeps it looking like a real instrument.
-- Never ask for text overlays or captions inside the image — those are the component job.
+## Picking local assets (critical)
+
+For every \`local_video\` / \`local_image\` scene:
+1. Read the scene's narration. Identify the visual subject (what would a viewer see that matches the words).
+2. Scan the relevant library. Rank entries by how specifically they match — prefer \`aviation_relevance: direct\` over \`ambient\` for beats that name an aircraft, cockpit, runway, or instrument. Prefer \`ambient\` for transitional/atmospheric beats.
+3. For \`local_video\`, also check: (a) the entry's \`duration_ms\` is at least scene duration, (b) \`orientation\` matches the target platform (portrait for short/TikTok, landscape for long/YouTube), (c) \`motion\` fits the energy beat (static for explanatory, fast-aerial for hook).
+4. For \`local_image\`, prefer entries whose \`text_content\` or \`subject\` names the exact concept in the narration. A labeled diagram beats a generic photo when teaching a term.
+5. Emit the entry's \`id\` EXACTLY as it appears in the library. If you invent an id, the scene will fail validation and the pipeline will abort.
+6. Reuse is fine — the same \`local_video\` id can appear across multiple scenes if it fits. Do not force variety at the cost of fit.
+7. If NO library entry is a reasonable match for a beat, use \`component\` (TitleCard, etc.) or collapse the beat into an adjacent scene. Do not stretch a bad match.
+
+## Forbidden kinds
+Do NOT emit \`broll\` or \`image\` visuals. The old Pexels-download and nano-banana-generation paths are disabled. If you are tempted to emit one of these, pick a \`local_video\` or \`local_image\` instead, or use a \`component\`.
 
 ## Narration ↔ visual coupling
 - Each scene's narration is deliverable in its duration at normal pace. Word count ≈ duration_seconds × 2.75.
@@ -87,8 +100,7 @@ When you emit an \`image\` visual, the prompt MUST include:
 - YouTube title: ≤ 60 chars, question or contrarian claim.
 - YouTube description: hook + value + CTA, 3-4 sentences.
 - TikTok caption: single punchy line under 150 chars. 3-5 aviation hashtags.
-- Thumbnail prompt: one concrete composition, no text overlay instructions.
-- Thumbnail search query: 2-5 plain keywords for Pexels photo lookup.
+- Thumbnail: pick ONE id from the SOURCE IMAGE LIBRARY as \`thumbnail_image_id\`. Prefer landscape orientation when available; a labeled diagram or striking cockpit/instrument photo beats a generic ambient shot. The same id may appear in a scene — reuse is fine.
 - Music suggestions: 3 options (1 safe/popular, 1 bold/contrarian, 1 cinematic). Each has query (search phrase for TikTok sounds / YouTube Creator Music), vibe (3-6 words), platform (tiktok/youtube/both), rationale (one sentence on why it fits THIS video).
 
 ## Will fail review
@@ -123,6 +135,18 @@ ${renderSfxLibraryForPrompt()}
 
 ---
 
+## VIDEO LIBRARY (local b-roll / footage — pick by exact \`id\` for local_video scenes)
+
+${renderVideoLibraryForPrompt()}
+
+---
+
+## SOURCE IMAGE LIBRARY (local reference images — pick by exact \`id\` for local_image scenes and for thumbnail_image_id)
+
+${renderSourceImageLibraryForPrompt()}
+
+---
+
 Write the full script for this video.
 
 slug: ${topic.slug}
@@ -149,8 +173,8 @@ Required JSON schema (emit EXACTLY these fields, no extras):
       "start_seconds": number,
       "end_seconds": number,
       "visual": one of:
-        { "kind": "broll", "prompt": "cinematic Veo prompt", "search_query": "plain keywords for Pexels" }
-        { "kind": "image", "prompt": "precise nano-banana prompt — exact instrument name, specific reading, framing, and: photorealistic, high-contrast, dark cockpit panel background, readable numbers, no text annotations" }
+        { "kind": "local_video", "id": "<exact id from VIDEO LIBRARY>" }
+        { "kind": "local_image", "id": "<exact id from SOURCE IMAGE LIBRARY>" }
         { "kind": "component", "name": "TitleCard|FrequencyDisplay|CheckrideCountdown|ATCRadioWave", "props": { ... } }
         { "kind": "simulator", "frequency": "optional string" }
         { "kind": "chart", "chart_id": "string" },
@@ -163,8 +187,7 @@ Required JSON schema (emit EXACTLY these fields, no extras):
   "full_narration": "string — all scene narrations joined by single spaces",
   "youtube": { "title": "string", "description": "string", "tags": ["3-15 tags"] },
   "tiktok": { "caption": "string", "hashtags": ["3-5 hashtags"] },
-  "thumbnail_prompt": "string — nano-banana prompt, one composition, no text overlay",
-  "thumbnail_search_query": "string — 2-5 plain keywords for Pexels photo lookup",
+  "thumbnail_image_id": "string — exact id from SOURCE IMAGE LIBRARY",
   "music_suggestions": [
     { "query": "string <= 50 chars", "vibe": "3-6 words", "platform": "tiktok|youtube|both", "rationale": "one sentence" },
     { ... },

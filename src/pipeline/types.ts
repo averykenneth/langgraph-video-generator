@@ -42,6 +42,21 @@ export const SceneSchema = z.object({
   end_seconds: z.number(),
   visual: z.discriminatedUnion("kind", [
     z.object({
+      kind: z.literal("local_video"),
+      id: z.string(),
+      file: z.string().optional(),
+      fit: z.enum(["cover", "contain"]).optional(),
+    }),
+    z.object({
+      kind: z.literal("local_image"),
+      id: z.string(),
+      file: z.string().optional(),
+      fit: z.enum(["cover", "contain"]).optional(),
+    }),
+    z.object({ kind: z.literal("component"), name: z.string(), props: z.record(z.unknown()) }),
+    z.object({ kind: z.literal("simulator"), frequency: z.string().optional() }),
+    z.object({ kind: z.literal("chart"), chart_id: z.string() }),
+    z.object({
       kind: z.literal("broll"),
       prompt: z.string(),
       search_query: z.string(),
@@ -50,9 +65,6 @@ export const SceneSchema = z.object({
       kind: z.literal("image"),
       prompt: z.string(),
     }),
-    z.object({ kind: z.literal("component"), name: z.string(), props: z.record(z.unknown()) }),
-    z.object({ kind: z.literal("simulator"), frequency: z.string().optional() }),
-    z.object({ kind: z.literal("chart"), chart_id: z.string() }),
   ]),
   zoom: ZoomSchema.optional(),
   transition_in: TransitionSchema.optional(),
@@ -76,8 +88,8 @@ export const ScriptSchema = z.object({
     caption: z.string(),
     hashtags: z.array(z.string()),
   }),
-  thumbnail_prompt: z.string(),
-  thumbnail_search_query: z.string(),
+  thumbnail_image_id: z.string(),
+  thumbnail_image_file: z.string().optional(),
   music_suggestions: z
     .array(
       z.object({

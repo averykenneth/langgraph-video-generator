@@ -32,6 +32,19 @@ topics:
       simulator_frequency: "109.5"
       chart: "KJFK ILS RWY 4R"
 
+  - slug: cone-of-confusion
+    title: "The Cone of Confusion"
+    angle: "Your VOR isn't broken — you flew into the dead zone directly above the station. Here's what's actually happening."
+    audience: "private pilot students and IFR trainees"
+    duration_seconds: 60
+    platform: short
+    key_points:
+      - "A VOR transmits 360 radials — but straight up, the signal goes to zero"
+      - "As you approach station passage, the CDI needle swings wildly and the TO/FROM flag flips to OFF"
+      - "This is called the Cone of Confusion — a roughly 60° to 110° inverted cone directly above the VOR"
+      - "It is NOT a malfunction. Time the station passage and hold heading until the needle settles on the other side"
+      - "Flag goes TO → OFF → FROM as you cross: that sequence is how you confirm you passed the station"
+
   - slug: cabin-lights-dimmed
     title: "Why Cabin Lights Dim for Landing"
     angle: "Flight attendants don't dim the cabin so you can sleep. The real reason could save your life in 90 seconds."

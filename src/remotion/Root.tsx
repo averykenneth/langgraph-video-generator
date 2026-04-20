@@ -25,8 +25,7 @@ const PLACEHOLDER_SCRIPT: Script = {
   full_narration: "No script loaded.",
   youtube: { title: "Placeholder", description: "Placeholder", tags: ["aviation"] },
   tiktok: { caption: "Placeholder", hashtags: ["#pilot", "#aviation", "#cfi"] },
-  thumbnail_prompt: "Aviation silhouette at dawn",
-  thumbnail_search_query: "aviation silhouette dawn",
+  thumbnail_image_id: "placeholder",
   music_suggestions: [
     { query: "ambient aviation", vibe: "placeholder", platform: "both", rationale: "placeholder" },
     { query: "cinematic cockpit", vibe: "placeholder", platform: "both", rationale: "placeholder" },

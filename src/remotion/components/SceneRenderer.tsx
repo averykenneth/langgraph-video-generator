@@ -26,14 +26,54 @@ type Props = {
 
 export const SceneRenderer: React.FC<Props> = ({ scene, slug, orientation }) => {
   const visual = scene.visual;
-  const defaultZoom: Zoom = visual.kind === "broll" ? { from: 1.0, to: 1.08 } : { from: 1.0, to: 1.0 };
+  const isVideoKind = visual.kind === "broll" || visual.kind === "local_video";
+  const defaultZoom: Zoom = isVideoKind ? { from: 1.0, to: 1.08 } : { from: 1.0, to: 1.0 };
   const zoom = scene.zoom ?? defaultZoom;
 
   const inner = (() => {
+    if (visual.kind === "local_video") {
+      const src = visual.file ? staticFile(visual.file) : null;
+      if (!src) {
+        return (
+          <AbsoluteFill style={{ backgroundColor: "#220000", color: "#ff8888", justifyContent: "center", alignItems: "center", fontFamily: "monospace", fontSize: 32, padding: 40, textAlign: "center" }}>
+            local_video "{visual.id}" has no file — rerun npm run generate
+          </AbsoluteFill>
+        );
+      }
+      return (
+        <SafeVideo
+          src={src}
+          fit={visual.fit ?? "cover"}
+          fallbackLabel={`local_video "${visual.id}" not found on disk`}
+        />
+      );
+    }
+
+    if (visual.kind === "local_image") {
+      const src = visual.file ? staticFile(visual.file) : null;
+      if (!src) {
+        return (
+          <AbsoluteFill style={{ backgroundColor: "#220000", color: "#ff8888", justifyContent: "center", alignItems: "center", fontFamily: "monospace", fontSize: 32, padding: 40, textAlign: "center" }}>
+            local_image "{visual.id}" has no file — rerun npm run generate
+          </AbsoluteFill>
+        );
+      }
+      return (
+        <AbsoluteFill style={{ backgroundColor: "#000" }}>
+          <SafeImage
+            src={src}
+            fit={visual.fit ?? "cover"}
+            fallbackLabel={`local_image "${visual.id}" not found on disk`}
+          />
+        </AbsoluteFill>
+      );
+    }
+
     if (visual.kind === "broll") {
       return (
         <SafeVideo
           src={staticFile(`broll/${slug}/${scene.id}.mp4`)}
+          fit="cover"
           fallbackLabel={`b-roll missing for ${scene.id}`}
         />
       );
@@ -203,7 +243,7 @@ const TransitionIn: React.FC<{ transition: Transition; children: ReactNode }> = 
   return <>{children}</>;
 };
 
-const SafeVideo: React.FC<{ src: string; fallbackLabel: string }> = ({ src, fallbackLabel }) => {
+const SafeVideo: React.FC<{ src: string; fit?: "cover" | "contain"; fallbackLabel: string }> = ({ src, fit = "cover", fallbackLabel }) => {
   const [status, setStatus] = useState<"checking" | "ok" | "missing">("checking");
   const [handle] = useState(() => delayRender(`video-exists-${src}`));
 
@@ -249,7 +289,7 @@ const SafeVideo: React.FC<{ src: string; fallbackLabel: string }> = ({ src, fall
       <OffthreadVideo
         src={src}
         muted
-        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+        style={{ width: "100%", height: "100%", objectFit: fit }}
       />
     </AbsoluteFill>
   );

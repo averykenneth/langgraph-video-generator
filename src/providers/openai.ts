@@ -2,6 +2,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ScriptSchema, type Script, type Topic } from "../pipeline/types.js";
 import { renderSfxLibraryForPrompt } from "../pipeline/sfx-library.js";
+import { renderVideoLibraryForPrompt } from "../pipeline/video-library.js";
+import { renderSourceImageLibraryForPrompt } from "../pipeline/source-image-library.js";
 import { AVIATION_STYLE_GUIDE } from "./anthropic.js";
 
 const DEBUG_DIR = process.env.CLAUDE_DEBUG_DIR ?? "debug/claude";
@@ -26,6 +28,18 @@ ${topic.assets.simulator_frequency ? `- simulator frequency: ${topic.assets.simu
 ## SFX LIBRARY (actual samples you have on disk — use these exact properties to place cues)
 
 ${renderSfxLibraryForPrompt()}
+
+---
+
+## VIDEO LIBRARY (local b-roll / footage — pick by exact \`id\` for local_video scenes)
+
+${renderVideoLibraryForPrompt()}
+
+---
+
+## SOURCE IMAGE LIBRARY (local reference images — pick by exact \`id\` for local_image scenes and for thumbnail_image_id)
+
+${renderSourceImageLibraryForPrompt()}
 
 ---
 
@@ -55,8 +69,8 @@ Required JSON schema (emit EXACTLY these fields, no extras):
       "start_seconds": number,
       "end_seconds": number,
       "visual": one of:
-        { "kind": "broll", "prompt": "cinematic Veo prompt", "search_query": "plain keywords for Pexels" }
-        { "kind": "image", "prompt": "precise nano-banana prompt — exact instrument name, specific reading, framing, and: photorealistic, high-contrast, dark cockpit panel background, readable numbers, no text annotations" }
+        { "kind": "local_video", "id": "<exact id from VIDEO LIBRARY>" }
+        { "kind": "local_image", "id": "<exact id from SOURCE IMAGE LIBRARY>" }
         { "kind": "component", "name": "TitleCard|FrequencyDisplay|CheckrideCountdown|ATCRadioWave", "props": { ... } }
         { "kind": "simulator", "frequency": "optional string" }
         { "kind": "chart", "chart_id": "string" },
@@ -69,8 +83,7 @@ Required JSON schema (emit EXACTLY these fields, no extras):
   "full_narration": "string — all scene narrations joined by single spaces",
   "youtube": { "title": "string", "description": "string", "tags": ["3-15 tags"] },
   "tiktok": { "caption": "string", "hashtags": ["3-5 hashtags"] },
-  "thumbnail_prompt": "string — nano-banana prompt, one composition, no text overlay",
-  "thumbnail_search_query": "string — 2-5 plain keywords for Pexels photo lookup",
+  "thumbnail_image_id": "string — exact id from SOURCE IMAGE LIBRARY",
   "music_suggestions": [
     { "query": "string <= 50 chars", "vibe": "3-6 words", "platform": "tiktok|youtube|both", "rationale": "one sentence" },
     { ... },

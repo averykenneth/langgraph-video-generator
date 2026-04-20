@@ -1,0 +1,70 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+export type VideoEntry = {
+  id: string;
+  file: string;
+  pexels_id: number;
+  pexels_url: string | null;
+  photographer: string | null;
+  photographer_url: string | null;
+  duration_ms: number;
+  width: number;
+  height: number;
+  fps: number;
+  orientation: "portrait" | "landscape" | "square";
+  codec: string;
+  size_bytes: number;
+  has_audio: boolean;
+  category: string;
+  description: string;
+  tags: string[];
+  time_of_day: "day" | "dusk" | "night" | "unknown";
+  weather: string;
+  motion: string;
+  mood: string;
+  has_aircraft: boolean;
+  has_people: boolean;
+  aviation_relevance: "direct" | "ambient" | "low";
+  use_for: string[];
+  avoid_when: string[];
+  placement_hint: string;
+};
+
+const LIBRARY_JSON_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../public/videos/videos.json",
+);
+
+function loadLibrary(): VideoEntry[] {
+  try {
+    const raw = readFileSync(LIBRARY_JSON_PATH, "utf8");
+    const parsed = JSON.parse(raw) as { entries: VideoEntry[] };
+    return parsed.entries ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export const VIDEO_LIBRARY: readonly VideoEntry[] = loadLibrary();
+
+export function findVideoById(id: string): VideoEntry | undefined {
+  return VIDEO_LIBRARY.find((e) => e.id === id);
+}
+
+export function renderVideoLibraryForPrompt(): string {
+  if (VIDEO_LIBRARY.length === 0) return "(no local videos catalogued — do not emit local_video scenes)";
+  const lines = VIDEO_LIBRARY.map((v) => {
+    const durS = Math.round(v.duration_ms / 1000);
+    const header = `### ${v.id}  (${v.category}/${v.orientation}, ${durS}s, ${v.width}x${v.height}, aviation_relevance: ${v.aviation_relevance})`;
+    const setting = `- Setting: ${v.time_of_day}, weather: ${v.weather}, motion: ${v.motion}, mood: ${v.mood}${v.has_aircraft ? ", aircraft visible" : ""}${v.has_people ? ", people visible" : ""}`;
+    const desc = `- Description: ${v.description}`;
+    const tags = v.tags.length > 0 ? `- Tags: ${v.tags.join(", ")}` : "";
+    const useFor = v.use_for.length > 0 ? `- Use for: ${v.use_for.map((u) => `"${u}"`).join(", ")}` : "";
+    const avoid = v.avoid_when.length > 0 ? `- Avoid when: ${v.avoid_when.map((a) => `"${a}"`).join(", ")}` : "";
+    const placement = v.placement_hint ? `- Placement: ${v.placement_hint}` : "";
+    return [header, setting, desc, tags, useFor, avoid, placement].filter(Boolean).join("\n");
+  });
+  return lines.join("\n\n");
+}

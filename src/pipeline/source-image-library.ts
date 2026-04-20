@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+export type SourceImageEntry = {
+  id: string;
+  file: string;
+  content_sha256: string;
+  original_filename: string;
+  width: number;
+  height: number;
+  aspect_ratio: string;
+  orientation: "portrait" | "landscape" | "square";
+  format: string;
+  size_bytes: number;
+  subject: string;
+  category: string;
+  type: "photo" | "diagram" | "chart" | "screenshot" | "illustration" | "mixed";
+  description: string;
+  tags: string[];
+  text_content: string[];
+  labeled: boolean;
+  aviation_topic: string;
+  best_for: string[];
+  avoid_when: string[];
+  mood: string;
+};
+
+const LIBRARY_JSON_PATH = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../public/source_images/source_images.json",
+);
+
+function loadLibrary(): SourceImageEntry[] {
+  try {
+    const raw = readFileSync(LIBRARY_JSON_PATH, "utf8");
+    const parsed = JSON.parse(raw) as { entries: SourceImageEntry[] };
+    return parsed.entries ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export const SOURCE_IMAGE_LIBRARY: readonly SourceImageEntry[] = loadLibrary();
+
+export function findSourceImageById(id: string): SourceImageEntry | undefined {
+  return SOURCE_IMAGE_LIBRARY.find((e) => e.id === id);
+}
+
+export function renderSourceImageLibraryForPrompt(): string {
+  if (SOURCE_IMAGE_LIBRARY.length === 0) {
+    return "(no source images catalogued — do not emit local_image scenes)";
+  }
+  const lines = SOURCE_IMAGE_LIBRARY.map((i) => {
+    const header = `### ${i.id}  (${i.category}/${i.type}, ${i.orientation}, ${i.width}x${i.height}, topic: ${i.aviation_topic})`;
+    const subject = `- Subject: ${i.subject}`;
+    const desc = `- Description: ${i.description}`;
+    const tags = i.tags.length > 0 ? `- Tags: ${i.tags.join(", ")}` : "";
+    const text = i.labeled && i.text_content.length > 0
+      ? `- Visible labels/text: ${i.text_content.slice(0, 10).map((t) => `"${t}"`).join(", ")}`
+      : "";
+    const bestFor = i.best_for.length > 0 ? `- Best for: ${i.best_for.map((b) => `"${b}"`).join(", ")}` : "";
+    const avoid = i.avoid_when.length > 0 ? `- Avoid when: ${i.avoid_when.map((a) => `"${a}"`).join(", ")}` : "";
+    return [header, subject, desc, tags, text, bestFor, avoid].filter(Boolean).join("\n");
+  });
+  return lines.join("\n\n");
+}
