@@ -78,21 +78,6 @@
       "placement_hint": "Best placed at_ms=0 on a scene that starts with a punch-in zoom."
     },
     {
-      "id": "pop",
-      "file": "sfx/pop.mp3",
-      "category": "pop",
-      "duration_ms": 520,
-      "onset_ms": 31,
-      "default_gain_db": 0,
-      "loudness_lufs": -20.9,
-      "character": "impact",
-      "description": "Short bright pop, near-instant attack (~30ms), 520ms total. Subtle — won't step on narration.",
-      "use_for": ["text card reveals", "list item appears", "emphasis word lands", "component mount"],
-      "avoid_when": ["you want weight or drama — use `boom` instead"],
-      "pairs_with": ["cut", "fade"],
-      "placement_hint": "at_ms at the exact moment the element appears; onset is negligible."
-    },
-    {
       "id": "click",
       "file": "sfx/click.mp3",
       "category": "click",
@@ -139,21 +124,6 @@
       "placement_hint": "at_ms on the moment of interaction; onset is short enough to ignore."
     },
     {
-      "id": "boom",
-      "file": "sfx/boom.mp3",
-      "category": "boom",
-      "duration_ms": 6030,
-      "onset_ms": 102,
-      "default_gain_db": -6,
-      "loudness_lufs": -10.4,
-      "character": "impact",
-      "description": "Massive low-end cinematic impact with ~6s rumble tail. Very loud — use sparingly.",
-      "use_for": ["hook scene (once per video)", "single biggest contrarian reveal", "title-card drop"],
-      "avoid_when": ["more than once per video", "under 2s scenes (tail bleeds)", "gentle beats"],
-      "pairs_with": ["flash", "cut"],
-      "placement_hint": "at_ms=0 on the hook scene. Low rumble continues ~5s — don't stack another boom or riser within that window."
-    },
-    {
       "id": "riser",
       "file": "sfx/riser.mp3",
       "category": "riser",
@@ -183,21 +153,6 @@
       "avoid_when": ["instant impact needed"],
       "pairs_with": ["flash", "whoosh"],
       "placement_hint": "at_ms = scene_end_ms - 1621 to align climax with the next cut."
-    },
-    {
-      "id": "ding",
-      "file": "sfx/ding.mp3",
-      "category": "bell",
-      "duration_ms": 3400,
-      "onset_ms": 88,
-      "default_gain_db": -2,
-      "loudness_lufs": -14.9,
-      "character": "melodic",
-      "description": "Clean bell strike with ~3s harmonic tail. Near-instant attack. Reads as 'correct / achievement / lesson learned'.",
-      "use_for": ["correct answer", "'now you know' payoff", "final takeaway", "checkmark moments"],
-      "avoid_when": ["technical/urgent scenes — ding reads cheerful and undercuts seriousness"],
-      "pairs_with": ["cut", "fade"],
-      "placement_hint": "at_ms at the moment of payoff; onset is negligible."
     },
     {
       "id": "glitch-static-1457",

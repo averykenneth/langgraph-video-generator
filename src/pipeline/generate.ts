@@ -6,7 +6,7 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { TopicSchema, type Scene, type Script, type Topic } from "./types.js";
 import { Timer } from "./timing.js";
-import { generateScript } from "../providers/anthropic.js";
+import { generateScript } from "../providers/openai.js";
 import { synthesize } from "../providers/google-tts.js";
 import { generateBroll } from "../providers/veo.js";
 import { generateImage } from "../providers/nanobanana.js";
@@ -93,18 +93,22 @@ async function resolveBrollScene(
   }
 
   console.log(`[broll] ${scene.id}: Veo ${opts.fast ? "fast" : "standard"} (${duration}s)`);
-  await timer.time(
-    "broll_veo",
-    () =>
-      generateBroll({
-        prompt,
-        outputPath,
-        durationSeconds: duration,
-        aspectRatio: "9:16",
-        fast: opts.fast,
-      }),
-    { sceneId: scene.id, fast: opts.fast, durationSeconds: duration },
-  );
+  try {
+    await timer.time(
+      "broll_veo",
+      () =>
+        generateBroll({
+          prompt,
+          outputPath,
+          durationSeconds: duration,
+          aspectRatio: "9:16",
+          fast: opts.fast,
+        }),
+      { sceneId: scene.id, fast: opts.fast, durationSeconds: duration },
+    );
+  } catch (err) {
+    console.warn(`[broll] ${scene.id}: Veo failed (${(err as Error).message}) — scene will have no footage`);
+  }
 }
 
 async function generateAllBroll(

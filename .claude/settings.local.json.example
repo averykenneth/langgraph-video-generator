@@ -6,6 +6,10 @@
     "CLAUDE_CLI": "claude",
     "ANTHROPIC_MODEL": "claude-sonnet-4-6",
 
+    "_openai_comment": "Primary script-gen provider. OPENAI_API_KEY = sk-..., OPENAI_MODEL overrides the default (gpt-5). Use gpt-5-mini for ~3x faster/cheaper. Switch back to Claude by editing src/pipeline/generate.ts import from ../providers/openai.js to ../providers/anthropic.js.",
+    "OPENAI_API_KEY": "sk-...",
+    "OPENAI_MODEL": "gpt-5",
+
     "AWS_ACCESS_KEY_ID": "AKIA...",
     "AWS_SECRET_ACCESS_KEY": "...",
     "AWS_REGION": "us-east-1",

@@ -16,16 +16,22 @@ export type BrollOptions = {
 const POLL_INTERVAL_MS = 5_000;
 const POLL_TIMEOUT_MS = 10 * 60_000;
 
+// Veo 3.1 enforces 4–8 second durations. Loop shorter clips in Remotion if a scene is < 4s.
+const VEO_MIN_SECONDS = 4;
+const VEO_MAX_SECONDS = 8;
+
 export async function generateBroll(opts: BrollOptions): Promise<string> {
   const ai = getGenAI();
   const model = opts.fast ? FAST_MODEL : DEFAULT_MODEL;
+  const requested = opts.durationSeconds ?? 5;
+  const durationSeconds = Math.min(VEO_MAX_SECONDS, Math.max(VEO_MIN_SECONDS, requested));
 
   let operation = await ai.models.generateVideos({
     model,
     prompt: opts.prompt,
     config: {
       aspectRatio: opts.aspectRatio ?? "9:16",
-      durationSeconds: opts.durationSeconds ?? 5,
+      durationSeconds,
       numberOfVideos: 1,
     },
   });

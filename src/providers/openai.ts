@@ -1,0 +1,182 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { ScriptSchema, type Script, type Topic } from "../pipeline/types.js";
+import { renderSfxLibraryForPrompt } from "../pipeline/sfx-library.js";
+import { AVIATION_STYLE_GUIDE } from "./anthropic.js";
+
+const DEBUG_DIR = process.env.CLAUDE_DEBUG_DIR ?? "debug/claude";
+const MODEL = process.env.OPENAI_MODEL ?? "gpt-5";
+const REASONING_EFFORT = process.env.OPENAI_REASONING_EFFORT ?? "medium";
+const API_BASE = process.env.OPENAI_API_BASE ?? "https://api.openai.com/v1";
+
+const SYSTEM_INSTRUCTIONS = `You are a senior aviation content director writing scripts for code-rendered short-form videos. Your output feeds a deterministic Remotion renderer. Scene timings must be consistent and sum to the requested duration. Accuracy over flair.
+
+Respond with ONLY a single JSON object matching the schema the user describes. No markdown, no prose, no explanation outside the JSON.`;
+
+function buildUserPrompt(topic: Topic): string {
+  const assets = topic.assets
+    ? `Available assets:
+${topic.assets.simulator_frequency ? `- simulator frequency: ${topic.assets.simulator_frequency}\n` : ""}${topic.assets.chart ? `- chart: ${topic.assets.chart}\n` : ""}`
+    : "";
+
+  return `${AVIATION_STYLE_GUIDE}
+
+---
+
+## SFX LIBRARY (actual samples you have on disk — use these exact properties to place cues)
+
+${renderSfxLibraryForPrompt()}
+
+---
+
+Write the full script for this video.
+
+slug: ${topic.slug}
+title: ${topic.title}
+angle: ${topic.angle}
+audience: ${topic.audience}
+platform: ${topic.platform}
+duration_seconds: ${topic.duration_seconds}
+
+Key points to cover (in order if sensible):
+${topic.key_points.map((p) => `- ${p}`).join("\n")}
+
+${assets}
+
+Required JSON schema (emit EXACTLY these fields, no extras):
+{
+  "slug": "string — echo topic.slug",
+  "title": "string — <= 60 chars, final on-screen title",
+  "hook": "string — first 1-2 sentences of narration, lands in first 3 seconds",
+  "scenes": [
+    {
+      "id": "kebab-case-id",
+      "narration": "string — exact TTS words, no stage directions",
+      "start_seconds": number,
+      "end_seconds": number,
+      "visual": one of:
+        { "kind": "broll", "prompt": "cinematic Veo prompt", "search_query": "plain keywords for Pexels" }
+        { "kind": "image", "prompt": "precise nano-banana prompt — exact instrument name, specific reading, framing, and: photorealistic, high-contrast, dark cockpit panel background, readable numbers, no text annotations" }
+        { "kind": "component", "name": "TitleCard|FrequencyDisplay|CheckrideCountdown|ATCRadioWave", "props": { ... } }
+        { "kind": "simulator", "frequency": "optional string" }
+        { "kind": "chart", "chart_id": "string" },
+      "transition_in": "cut|fade|whoosh|whip|flash" (optional; omit for hard cut),
+      "zoom": { "from": number, "to": number, "focal": [xPct, yPct] } (optional),
+      "emphasis_words": ["1-3 lowercase words from this scene's narration"] (optional but strongly recommended),
+      "sfx": [ { "at_ms": number, "kind": "<one of the SFX library ids above>" } ] (optional)
+    }
+  ],
+  "full_narration": "string — all scene narrations joined by single spaces",
+  "youtube": { "title": "string", "description": "string", "tags": ["3-15 tags"] },
+  "tiktok": { "caption": "string", "hashtags": ["3-5 hashtags"] },
+  "thumbnail_prompt": "string — nano-banana prompt, one composition, no text overlay",
+  "thumbnail_search_query": "string — 2-5 plain keywords for Pexels photo lookup",
+  "music_suggestions": [
+    { "query": "string <= 50 chars", "vibe": "3-6 words", "platform": "tiktok|youtube|both", "rationale": "one sentence" },
+    { ... },
+    { ... }
+  ]
+}
+
+Hard constraints:
+- scenes[0].start_seconds MUST equal 0.
+- scenes[last].end_seconds MUST equal ${topic.duration_seconds}.
+- Each scene's end_seconds MUST equal the next scene's start_seconds.
+- full_narration MUST equal the scene narrations joined by single spaces (exactly).
+- music_suggestions MUST have exactly 3 entries, meaningfully different.
+
+Emit a single JSON object only.`;
+}
+
+type ChatResponse = {
+  choices?: { message?: { content?: string } }[];
+  error?: { message?: string };
+};
+
+async function callOpenAI(system: string, user: string): Promise<string> {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY is not set.");
+  }
+  const res = await fetch(`${API_BASE}/chat/completions`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+      response_format: { type: "json_object" },
+    }),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`OpenAI ${res.status}: ${body.slice(0, 800)}`);
+  }
+  const payload = (await res.json()) as ChatResponse;
+  const content = payload.choices?.[0]?.message?.content;
+  if (typeof content !== "string" || content.length === 0) {
+    throw new Error(`OpenAI returned no content: ${JSON.stringify(payload).slice(0, 300)}`);
+  }
+  return content;
+}
+
+async function writeDebugLog(
+  topic: Topic,
+  attempt: number,
+  rawResponse: string | null,
+  parsed: unknown,
+  error: Error | null,
+): Promise<void> {
+  try {
+    await mkdir(DEBUG_DIR, { recursive: true });
+    const ts = new Date().toISOString().replace(/[:.]/g, "-");
+    const path = join(DEBUG_DIR, `${topic.slug}-openai-${ts}.json`);
+    const payload = {
+      timestamp: new Date().toISOString(),
+      topic,
+      provider: "openai",
+      model: MODEL,
+      attempt,
+      raw_response: rawResponse,
+      extracted_script: parsed,
+      error: error ? { message: error.message, stack: error.stack } : null,
+    };
+    await writeFile(path, JSON.stringify(payload, null, 2));
+    console.log(`[openai] debug log: ${path}`);
+  } catch (writeErr) {
+    console.warn(`[openai] could not write debug log: ${(writeErr as Error).message}`);
+  }
+}
+
+export async function generateScript(topic: Topic): Promise<Script> {
+  const user = buildUserPrompt(topic);
+  const maxAttempts = 2;
+  let lastError: Error | null = null;
+  let lastRaw: string | null = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const t0 = Date.now();
+    try {
+      const rawResponse = await callOpenAI(SYSTEM_INSTRUCTIONS, user);
+      lastRaw = rawResponse;
+      const parsed = JSON.parse(rawResponse);
+      const validated = ScriptSchema.parse(parsed);
+      console.log(`[openai] ${MODEL} returned script in ${Date.now() - t0}ms`);
+      await writeDebugLog(topic, attempt, rawResponse, validated, null);
+      return validated;
+    } catch (err) {
+      lastError = err as Error;
+      console.warn(`[openai] attempt ${attempt}/${maxAttempts} failed: ${lastError.message}`);
+    }
+  }
+
+  await writeDebugLog(topic, maxAttempts, lastRaw, null, lastError);
+  throw new Error(
+    `generateScript (openai) failed after ${maxAttempts} attempts. Last error: ${lastError?.message}. See debug log in ${DEBUG_DIR}.`,
+  );
+}
