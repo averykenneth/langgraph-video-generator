@@ -71,13 +71,13 @@ Required JSON schema (emit EXACTLY these fields, no extras):
       "visual": one of:
         { "kind": "local_video", "id": "<exact id from VIDEO LIBRARY>" }
         { "kind": "local_image", "id": "<exact id from SOURCE IMAGE LIBRARY>" }
-        { "kind": "component", "name": "TitleCard|FrequencyDisplay|CheckrideCountdown|ATCRadioWave", "props": { ... } }
         { "kind": "simulator", "frequency": "optional string" }
         { "kind": "chart", "chart_id": "string" },
       "transition_in": "cut|fade|whoosh|whip|flash" (optional; omit for hard cut),
       "zoom": { "from": number, "to": number, "focal": [xPct, yPct] } (optional),
       "emphasis_words": ["1-3 lowercase words from this scene's narration"] (optional but strongly recommended),
-      "sfx": [ { "at_ms": number, "kind": "<one of the SFX library ids above>" } ] (optional)
+      "sfx": [ { "at_ms": number, "kind": "<one of the SFX library ids above>" } ] (optional),
+      "text_overlay": { "text": "string (use \\n for line breaks)", "style": "title|callout" } (optional; see style guide)
     }
   ],
   "full_narration": "string — all scene narrations joined by single spaces",

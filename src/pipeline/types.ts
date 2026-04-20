@@ -53,7 +53,6 @@ export const SceneSchema = z.object({
       file: z.string().optional(),
       fit: z.enum(["cover", "contain"]).optional(),
     }),
-    z.object({ kind: z.literal("component"), name: z.string(), props: z.record(z.unknown()) }),
     z.object({ kind: z.literal("simulator"), frequency: z.string().optional() }),
     z.object({ kind: z.literal("chart"), chart_id: z.string() }),
     z.object({
@@ -70,8 +69,15 @@ export const SceneSchema = z.object({
   transition_in: TransitionSchema.optional(),
   emphasis_words: z.array(z.string()).optional(),
   sfx: z.array(SfxCueSchema).optional(),
+  text_overlay: z
+    .object({
+      text: z.string(),
+      style: z.enum(["title", "callout"]).optional(),
+    })
+    .optional(),
 });
 export type Scene = z.infer<typeof SceneSchema>;
+export type TextOverlay = NonNullable<Scene["text_overlay"]>;
 
 export const ScriptSchema = z.object({
   slug: z.string(),

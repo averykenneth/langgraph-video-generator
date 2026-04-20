@@ -19,7 +19,7 @@ const PLACEHOLDER_SCRIPT: Script = {
       narration: "No script loaded.",
       start_seconds: 0,
       end_seconds: 3,
-      visual: { kind: "component", name: "TitleCard", props: {} },
+      visual: { kind: "local_image", id: "placeholder" },
     },
   ],
   full_narration: "No script loaded.",

@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   AbsoluteFill,
-  Img,
   OffthreadVideo,
   continueRender,
   delayRender,
@@ -10,13 +9,8 @@ import {
   useVideoConfig,
 } from "remotion";
 import { interpolate } from "remotion";
-import type { Scene, Transition, Zoom } from "../../pipeline/types.js";
-import {
-  ATCRadioWave,
-  CheckrideCountdown,
-  FrequencyDisplay,
-  TitleCard,
-} from "./AviationComponents.js";
+import type { Scene, TextOverlay, Transition, Zoom } from "../../pipeline/types.js";
+import { FrequencyDisplay } from "./AviationComponents.js";
 
 type Props = {
   scene: Scene;
@@ -118,35 +112,28 @@ export const SceneRenderer: React.FC<Props> = ({ scene, slug, orientation }) => 
       );
     }
 
-    const ComponentMap: Record<string, React.FC<Record<string, unknown>>> = {
-      TitleCard,
-      FrequencyDisplay,
-      CheckrideCountdown,
-      ATCRadioWave,
-    };
-    const Component = ComponentMap[visual.name];
-    if (!Component) {
-      return (
-        <AbsoluteFill
-          style={{
-            justifyContent: "center",
-            alignItems: "center",
-            backgroundColor: "#220000",
-            color: "#ff8888",
-            fontSize: 48,
-            fontFamily: "monospace",
-          }}
-        >
-          Unknown component: {visual.name}
-        </AbsoluteFill>
-      );
-    }
-    return <Component {...visual.props} orientation={orientation} />;
+    return (
+      <AbsoluteFill
+        style={{
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#220000",
+          color: "#ff8888",
+          fontSize: 48,
+          fontFamily: "monospace",
+        }}
+      >
+        Unknown visual kind
+      </AbsoluteFill>
+    );
   })();
 
   return (
     <TransitionIn transition={scene.transition_in ?? "cut"}>
       <ZoomWrap zoom={zoom}>{inner}</ZoomWrap>
+      {scene.text_overlay ? (
+        <TextOverlayLayer overlay={scene.text_overlay} orientation={orientation} />
+      ) : null}
     </TransitionIn>
   );
 };
@@ -326,5 +313,90 @@ const SafeImage: React.FC<{ src: string; fit: "cover" | "contain"; fallbackLabel
       onError={() => setErrored(true)}
       style={{ width: "100%", height: "100%", objectFit: fit }}
     />
+  );
+};
+
+const TextOverlayLayer: React.FC<{
+  overlay: TextOverlay;
+  orientation: "portrait" | "landscape";
+}> = ({ overlay, orientation }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const enterDur = Math.max(1, Math.round(fps * 0.35));
+  const opacity = interpolate(frame, [0, enterDur], [0, 1], { extrapolateRight: "clamp" });
+  const translate = interpolate(frame, [0, enterDur], [18, 0], { extrapolateRight: "clamp" });
+
+  const style = overlay.style ?? "title";
+  const isPortrait = orientation === "portrait";
+
+  if (style === "title") {
+    const fontSize = isPortrait ? 104 : 92;
+    return (
+      <AbsoluteFill
+        style={{
+          justifyContent: "flex-start",
+          alignItems: "center",
+          paddingTop: isPortrait ? "18%" : "8%",
+          paddingLeft: 48,
+          paddingRight: 48,
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          style={{
+            fontFamily: "system-ui, -apple-system, sans-serif",
+            fontWeight: 900,
+            fontSize,
+            color: "#ffffff",
+            letterSpacing: "-0.02em",
+            lineHeight: 1.02,
+            textAlign: "center",
+            textShadow: "0 6px 24px rgba(0,0,0,0.85), 0 2px 6px rgba(0,0,0,0.9)",
+            whiteSpace: "pre-line",
+            maxWidth: "92%",
+            opacity,
+            transform: `translateY(${translate}px)`,
+          }}
+        >
+          {overlay.text}
+        </div>
+      </AbsoluteFill>
+    );
+  }
+
+  const fontSize = isPortrait ? 72 : 60;
+  return (
+    <AbsoluteFill
+      style={{
+        justifyContent: "flex-end",
+        alignItems: "center",
+        paddingBottom: isPortrait ? "42%" : "18%",
+        paddingLeft: 48,
+        paddingRight: 48,
+        pointerEvents: "none",
+      }}
+    >
+      <div
+        style={{
+          fontFamily: "system-ui, -apple-system, sans-serif",
+          fontWeight: 800,
+          fontSize,
+          color: "#ffffff",
+          letterSpacing: "-0.01em",
+          lineHeight: 1.1,
+          textAlign: "center",
+          padding: "14px 28px",
+          borderRadius: 16,
+          background: "rgba(5, 8, 16, 0.72)",
+          boxShadow: "0 12px 32px rgba(0,0,0,0.45)",
+          whiteSpace: "pre-line",
+          maxWidth: "92%",
+          opacity,
+          transform: `translateY(${translate}px)`,
+        }}
+      >
+        {overlay.text}
+      </div>
+    </AbsoluteFill>
   );
 };

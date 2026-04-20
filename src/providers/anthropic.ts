@@ -70,15 +70,16 @@ Every video MUST have: a "boom" or "flash" on scene 0, at least one "whoosh" tra
 
 ## Visual types — LOCAL-FIRST
 
-You are NOT generating or downloading footage. Every visual is either a local asset picked by id from the libraries below, or a code-rendered element (component/simulator/chart). If no library asset fits, use \`component\` rather than inventing a prompt.
+You are NOT generating or downloading footage. Every visual is a local asset picked by id from the libraries below. Code-rendered React components are gone — do not emit \`component\`. If you want text on screen, use the \`text_overlay\` field described below, which layers type over the library asset.
 
 - \`local_video\`: reference a clip from the VIDEO LIBRARY by its \`id\`. Emit \`{ "kind": "local_video", "id": "<exact-id>" }\`. USE FOR: ambient b-roll, establishing shots, cockpit POV clips, runway/sky/airport ambience. Match the scene's mood, duration, and subject to the library entry's \`description\`, \`tags\`, \`use_for\`, \`aviation_relevance\`, \`time_of_day\`, and \`motion\`.
 - \`local_image\`: reference a still from the SOURCE IMAGE LIBRARY by its \`id\`. Emit \`{ "kind": "local_image", "id": "<exact-id>" }\`. USE FOR: labeled diagrams, instrument close-ups, CDI/VOR/ILS illustrations, cockpit panel stills, teaching visuals. Use \`text_content\` on entries to match visible labels to what narration calls out (e.g. if narration says "TO/FROM flag", pick an image whose \`text_content\` includes "TO" and "FR").
-- \`component\`: animated text overlays ONLY. Valid names: TitleCard, FrequencyDisplay, CheckrideCountdown, ATCRadioWave. Use for title cards, frequency callouts, and animated text beats. Do NOT use \`component\` for instruments/diagrams/gauges — those are \`local_image\`.
 - \`simulator\`: authentic cockpit POV from MSFS/X-Plane. Pair with Topic.assets.simulator_frequency when present.
 - \`chart\`: approach plates, SIDs/STARs, airport diagrams. Use Topic.assets.chart when present.
 
 ## Picking local assets (critical)
+
+EVERY scene MUST have \`kind: "local_video"\` or \`kind: "local_image"\` (unless Topic.assets provides a simulator_frequency or chart — then you may emit \`simulator\` or \`chart\` for that specific beat). There is no fallback component — if the library doesn't cover a beat perfectly, pick the closest ambient clip or a thematically adjacent still. Do NOT emit \`broll\`, \`image\`, or \`component\` — those kinds are disabled.
 
 For every \`local_video\` / \`local_image\` scene:
 1. Read the scene's narration. Identify the visual subject (what would a viewer see that matches the words).
@@ -87,10 +88,27 @@ For every \`local_video\` / \`local_image\` scene:
 4. For \`local_image\`, prefer entries whose \`text_content\` or \`subject\` names the exact concept in the narration. A labeled diagram beats a generic photo when teaching a term.
 5. Emit the entry's \`id\` EXACTLY as it appears in the library. If you invent an id, the scene will fail validation and the pipeline will abort.
 6. Reuse is fine — the same \`local_video\` id can appear across multiple scenes if it fits. Do not force variety at the cost of fit.
-7. If NO library entry is a reasonable match for a beat, use \`component\` (TitleCard, etc.) or collapse the beat into an adjacent scene. Do not stretch a bad match.
+7. If NO library entry is a reasonable match, pick the closest ambient clip from VIDEO LIBRARY (e.g. a sky/runway shot) and let \`text_overlay\` carry the meaning. Never stretch a bad match; never invent an id.
 
-## Forbidden kinds
-Do NOT emit \`broll\` or \`image\` visuals. The old Pexels-download and nano-banana-generation paths are disabled. If you are tempted to emit one of these, pick a \`local_video\` or \`local_image\` instead, or use a \`component\`.
+## Text overlays (replaces the old TitleCard / CheckrideCountdown components)
+
+\`text_overlay\` is an optional per-scene field that layers type on top of the library asset. Use it deliberately — NOT on every scene. Captions already carry the narration word-by-word; text_overlay is for the 2-5 hero beats where you want a large, persistent phrase.
+
+Schema: \`{ "text": "string", "style": "title" | "callout" }\`. Use \`\\n\` inside \`text\` to force a line break.
+
+- \`style: "title"\` — huge bold centered text in the upper third. Use on:
+  - the hook scene (first 3 seconds) — the contrarian claim in 2-6 words
+  - the payoff scene (final beat) — the takeaway
+  - a single mid-video "big reveal" beat if the concept has a memorable short label
+- \`style: "callout"\` — lower-third pill-shaped badge with dark background. Use for:
+  - teaching labels the viewer should read as they hear the term (e.g. "TO → OFF → FROM", "113.2", "0.7° full-scale")
+  - short definitions or mnemonics
+
+Guidelines:
+- Keep \`text\` under ~40 chars per line, max 2 lines. Short-form viewers can't read long copy.
+- Do NOT mirror the narration verbatim. The overlay says the thing worth remembering; the voice does the rest.
+- Scenes that are purely ambient transitions should usually have no \`text_overlay\`.
+- Never put \`text_overlay\` on a \`simulator\` scene that already shows \`frequency\` — they'll collide.
 
 ## Narration ↔ visual coupling
 - Each scene's narration is deliverable in its duration at normal pace. Word count ≈ duration_seconds × 2.75.
@@ -175,13 +193,13 @@ Required JSON schema (emit EXACTLY these fields, no extras):
       "visual": one of:
         { "kind": "local_video", "id": "<exact id from VIDEO LIBRARY>" }
         { "kind": "local_image", "id": "<exact id from SOURCE IMAGE LIBRARY>" }
-        { "kind": "component", "name": "TitleCard|FrequencyDisplay|CheckrideCountdown|ATCRadioWave", "props": { ... } }
         { "kind": "simulator", "frequency": "optional string" }
         { "kind": "chart", "chart_id": "string" },
       "transition_in": "cut|fade|whoosh|whip|flash" (optional; omit for hard cut),
       "zoom": { "from": number, "to": number, "focal": [xPct, yPct] } (optional),
       "emphasis_words": ["1-3 lowercase words from this scene's narration"] (optional but strongly recommended),
-      "sfx": [ { "at_ms": number, "kind": "whoosh|pop|click|boom|riser|ding" } ] (optional)
+      "sfx": [ { "at_ms": number, "kind": "whoosh|pop|click|boom|riser|ding" } ] (optional),
+      "text_overlay": { "text": "string (use \\n for line breaks)", "style": "title|callout" } (optional; see style guide)
     }
   ],
   "full_narration": "string — all scene narrations joined by single spaces",

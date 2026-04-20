@@ -14,6 +14,7 @@
     "capture:sim": "tsx src/assets/capture-simulator.ts",
     "update:video-library": "tsx src/pipeline/update-video-library.ts",
     "update:source-images-library": "tsx src/pipeline/update-source-images-library.ts",
+    "fetch:pexels": "tsx src/pipeline/fetch-pexels.ts",
     "publish:youtube": "tsx src/publish/youtube.ts",
     "publish:tiktok": "tsx src/publish/tiktok.ts",
     "typecheck": "tsc --noEmit"
