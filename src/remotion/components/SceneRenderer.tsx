@@ -368,9 +368,9 @@ const TextOverlayLayer: React.FC<{
   return (
     <AbsoluteFill
       style={{
-        justifyContent: "flex-end",
+        justifyContent: "flex-start",
         alignItems: "center",
-        paddingBottom: isPortrait ? "42%" : "18%",
+        paddingTop: isPortrait ? "34%" : "52%",
         paddingLeft: 48,
         paddingRight: 48,
         pointerEvents: "none",

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
-import { TopicSchema, type Script, type Topic } from "./types.js";
+import { TopicSchema, type Script, type SpeechMark, type Topic } from "./types.js";
 import { Timer } from "./timing.js";
 import { generateScript } from "../providers/openai.js";
 import { synthesize } from "../providers/elevenlabs.js";
@@ -86,14 +86,62 @@ function printMusicSuggestions(script: Script): void {
   console.log("");
 }
 
-async function generateVoice(script: Script, timer: Timer): Promise<void> {
+async function generateVoice(
+  script: Script,
+  timer: Timer,
+): Promise<{ marks: SpeechMark[]; durationSeconds: number }> {
   const mp3Path = join(PUBLIC_DIR, "voice", `${script.slug}.mp3`);
   const marksPath = join(PUBLIC_DIR, "speech_marks", `${script.slug}.json`);
   console.log(`[voice] synthesizing ${mp3Path}`);
-  await timer.time("voice_synthesis", () =>
+  const result = await timer.time("voice_synthesis", () =>
     synthesize(script.full_narration, { mp3Path, marksPath }),
   );
-  console.log(`[voice] done`);
+  const lastMark = result.speechMarks[result.speechMarks.length - 1];
+  const lastMs = lastMark ? lastMark.time : 0;
+  // Alignment's last character end gives a tighter tail, but ms of the last word is close enough.
+  const durationSeconds = Math.max(1, lastMs / 1000 + 0.6);
+  console.log(`[voice] done (${durationSeconds.toFixed(2)}s)`);
+  return { marks: result.speechMarks, durationSeconds };
+}
+
+// Aligns each scene to the actual TTS timing. GPT-5 timestamps are estimates;
+// after synthesis, pin scene boundaries to the first word of each scene's narration
+// in the speech marks, and stretch the last scene to cover the full voice track.
+export function retimeScenesToSpeechMarks(
+  script: Script,
+  marks: SpeechMark[],
+  voiceDurationSeconds: number,
+): Script {
+  const words = marks.filter((m) => m.type === "word");
+  if (words.length === 0 || script.scenes.length === 0) return script;
+
+  const full = script.full_narration;
+  let cursor = 0;
+  const starts: number[] = [];
+  for (const scene of script.scenes) {
+    const narration = scene.narration.trim();
+    if (!narration) {
+      starts.push(starts[starts.length - 1] ?? 0);
+      continue;
+    }
+    const idx = full.indexOf(narration, cursor);
+    if (idx < 0) {
+      // Can't locate narration exactly — keep GPT's original estimate.
+      starts.push(scene.start_seconds);
+      continue;
+    }
+    const firstWord = words.find((w) => (w.start ?? -1) >= idx);
+    starts.push(firstWord ? firstWord.time / 1000 : scene.start_seconds);
+    cursor = idx + narration.length;
+  }
+
+  const retimed = script.scenes.map((scene, i) => {
+    const startSec = starts[i] ?? scene.start_seconds;
+    const endSec = i + 1 < starts.length ? starts[i + 1]! : voiceDurationSeconds;
+    return { ...scene, start_seconds: startSec, end_seconds: endSec };
+  });
+
+  return { ...script, scenes: retimed };
 }
 
 function reportLocalAssetUsage(script: Script): void {
@@ -149,10 +197,18 @@ async function main() {
   console.log(`[pipeline] script: ${script.scenes.length} scenes, ${script.full_narration.split(/\s+/).length} words`);
   reportLocalAssetUsage(script);
 
+  let finalScript = script;
   if (!values["skip-voice"]) {
-    await generateVoice(script, timer);
+    const { marks, durationSeconds } = await generateVoice(script, timer);
+    const retimed = retimeScenesToSpeechMarks(script, marks, durationSeconds);
+    const estimated = script.scenes.at(-1)?.end_seconds ?? 0;
+    console.log(
+      `[pipeline] retimed scenes to voice track (estimated ${estimated.toFixed(2)}s → actual ${durationSeconds.toFixed(2)}s)`,
+    );
+    await persistScript(retimed);
+    finalScript = retimed;
   }
-  printMusicSuggestions(script);
+  printMusicSuggestions(finalScript);
 
   const timingPath = await timer.flush();
   timer.printSummary();
@@ -160,7 +216,14 @@ async function main() {
   console.log(`[pipeline] complete. Review via: npm run studio`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isEntrypoint =
+  typeof process !== "undefined" &&
+  process.argv[1] !== undefined &&
+  import.meta.url === `file://${process.argv[1]}`;
+
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
