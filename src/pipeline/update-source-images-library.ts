@@ -18,6 +18,7 @@ const SUPPORTED_EXT = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 type Orientation = "portrait" | "landscape" | "square";
 type ImageType = "photo" | "diagram" | "chart" | "screenshot" | "illustration" | "mixed";
 type ImageMood = "neutral" | "clean" | "cluttered" | "technical" | "cinematic";
+type DisplayMode = "detail" | "ambient";
 
 type ImageEntry = {
   id: string;
@@ -41,6 +42,7 @@ type ImageEntry = {
   best_for: string[];
   avoid_when: string[];
   mood: ImageMood;
+  display_mode: DisplayMode;
 };
 
 type Library = {
@@ -155,10 +157,16 @@ const TAG_SCHEMA = {
     },
     avoid_when: { type: "array", items: { type: "string" }, description: "1-2 anti-patterns." },
     mood: { type: "string", enum: ["neutral", "clean", "cluttered", "technical", "cinematic"] },
+    display_mode: {
+      type: "string",
+      enum: ["detail", "ambient"],
+      description: "How this image should be rendered on a 9:16 / 16:9 frame. 'detail' = content-dense (diagram, chart, approach plate, labeled illustration, UI screenshot) — cropping destroys meaning, so the renderer uses fit=contain and only a very subtle zoom. 'ambient' = photo or scenic image where cropping is fine and the renderer uses fit=cover with a gentle Ken-Burns zoom. Choose 'detail' whenever readable text, numbered callouts, gauge labels, or procedural diagrams are essential to understanding the image.",
+    },
   },
   required: [
     "suggested_slug", "subject", "category", "type", "description", "tags",
     "text_content", "labeled", "aviation_topic", "best_for", "avoid_when", "mood",
+    "display_mode",
   ],
 };
 
@@ -175,6 +183,7 @@ type TagResult = {
   best_for: string[];
   avoid_when: string[];
   mood: ImageMood;
+  display_mode: DisplayMode;
 };
 
 async function tagWithGemini(filePath: string, format: string): Promise<TagResult | null> {
@@ -186,7 +195,12 @@ async function tagWithGemini(filePath: string, format: string): Promise<TagResul
 
 Analyse this image and return structured metadata that will help the script generator pick this specific image over others in the library. Be concrete and observational — no poetic language. If an aviation concept is visible (e.g. CDI, VOR rose, ILS plate), name it precisely.
 
-The 'suggested_slug' field is critical — it becomes the filename. Pick something short, aviation-specific, lowercase kebab-case, no extension.`;
+The 'suggested_slug' field is critical — it becomes the filename. Pick something short, aviation-specific, lowercase kebab-case, no extension.
+
+The 'display_mode' field controls how the renderer frames the image on a 9:16 / 16:9 canvas:
+- 'detail' — content-dense image where cropping destroys meaning. Use this for diagrams, charts, approach plates, labeled illustrations, UI screenshots, gauge diagrams, procedural figures, anything with readable text or numbered callouts that the viewer needs to see in full. The renderer will letterbox (fit=contain) and apply only a very subtle zoom so labels stay readable.
+- 'ambient' — photo or scenic image where cropping is fine. Use this for cockpit photos, exterior aircraft shots, runways, skies, weather — anything the viewer consumes as atmosphere, not as reference. The renderer will crop-fill (fit=cover) with a gentle Ken-Burns zoom.
+Choose 'detail' whenever readable text, numbered callouts, gauge labels, or procedural diagrams are essential to understanding the image.`;
 
     const response = await ai.models.generateContent({
       model: GEMINI_MODEL,
@@ -229,6 +243,7 @@ function fallbackTags(originalFilename: string): TagResult {
     best_for: [],
     avoid_when: [],
     mood: "neutral",
+    display_mode: "ambient",
   };
 }
 
@@ -307,6 +322,7 @@ async function processFile(
     best_for: tags.best_for,
     avoid_when: tags.avoid_when,
     mood: tags.mood,
+    display_mode: tags.display_mode,
   };
 }
 

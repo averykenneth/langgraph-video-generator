@@ -9,7 +9,11 @@ import { Timer } from "./timing.js";
 import { generateScript } from "../providers/openai.js";
 import { synthesize } from "../providers/elevenlabs.js";
 import { findVideoById, VIDEO_LIBRARY } from "./video-library.js";
-import { findSourceImageById, SOURCE_IMAGE_LIBRARY } from "./source-image-library.js";
+import {
+  deriveDisplayMode,
+  findSourceImageById,
+  SOURCE_IMAGE_LIBRARY,
+} from "./source-image-library.js";
 
 const TopicsFileSchema = z.object({ topics: z.array(TopicSchema) });
 
@@ -48,7 +52,20 @@ function resolveLocalReferences(script: Script): { script: Script; errors: strin
         );
         return scene;
       }
-      return { ...scene, visual: { ...scene.visual, file: entry.file } };
+      const mode = deriveDisplayMode(entry);
+      // Detail images (diagrams, plates, labeled illustrations) render with
+      // fit=contain + a very subtle zoom so readable text isn't cropped. Ambient
+      // photos default to fit=cover with a gentle Ken-Burns zoom. Scenes may
+      // still override either via the script generator.
+      const fit = scene.visual.fit ?? (mode === "detail" ? "contain" : "cover");
+      const zoom =
+        scene.zoom ??
+        (mode === "detail" ? { from: 1.0, to: 1.03 } : { from: 1.0, to: 1.06 });
+      return {
+        ...scene,
+        zoom,
+        visual: { ...scene.visual, file: entry.file, fit },
+      };
     }
     return scene;
   });

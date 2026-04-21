@@ -18,7 +18,7 @@ The heavy lifting is automated in `src/pipeline/update-source-images-library.ts`
    The script is idempotent — it dedups by SHA256 of file contents (so re-dropping the same image under a new name is skipped), and skips filenames already present as entries. For each new image it:
    - Hashes file contents (dedup key).
    - Runs `ffprobe` for width, height, format.
-   - Sends the full image to Gemini 2.5 Flash with a response schema for `suggested_slug` / `subject` / `category` / `type` / `description` / `tags` / `text_content` / `labeled` / `aviation_topic` / `best_for` / `avoid_when` / `mood`.
+   - Sends the full image to Gemini 2.5 Flash with a response schema for `suggested_slug` / `subject` / `category` / `type` / `description` / `tags` / `text_content` / `labeled` / `aviation_topic` / `best_for` / `avoid_when` / `mood` / `display_mode`.
    - Renames the file to `{suggested_slug}.{jpg|png|webp}` (collisions get `-2`, `-3`, ...).
    - Appends the entry, preserving `original_filename` for traceability.
 
@@ -33,6 +33,7 @@ The heavy lifting is automated in `src/pipeline/update-source-images-library.ts`
    - `suggested_slug`-derived `id` is short and aviation-specific, not a generic phrase.
    - `text_content` captures visible labels/callouts accurately when `labeled: true`.
    - `best_for` entries are concrete short-form scenarios, not generic ("nice visual").
+   - `display_mode` is `detail` for content-dense images (diagrams, charts, approach plates, labeled illustrations, UI screenshots — anything where readable text or callouts must stay visible) and `ambient` for photos / scenic clips where cropping is fine. The renderer uses this to pick `fit=contain` + a minimal zoom (detail) vs `fit=cover` + a gentle Ken-Burns zoom (ambient). If Gemini flagged a clearly labeled diagram as `ambient` or vice versa, flag it — edit by hand in the JSON.
 
    If an entry looks clearly wrong (e.g. a chart tagged as a photo, or a cockpit photo tagged `general`), flag it — do not silently regenerate. Editorial fixes should be hand-edited in the JSON so any prior human tuning isn't clobbered.
 

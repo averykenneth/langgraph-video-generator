@@ -21,7 +21,10 @@ type Props = {
 export const SceneRenderer: React.FC<Props> = ({ scene, slug, orientation }) => {
   const visual = scene.visual;
   const isVideoKind = visual.kind === "broll" || visual.kind === "local_video";
-  const defaultZoom: Zoom = isVideoKind ? { from: 1.0, to: 1.08 } : { from: 1.0, to: 1.0 };
+  // Images are never fully static — a gentle zoom keeps the frame alive without
+  // cropping labeled content. For library-resolved local_images the pipeline
+  // writes an explicit zoom; this default catches legacy / hand-edited scenes.
+  const defaultZoom: Zoom = isVideoKind ? { from: 1.0, to: 1.08 } : { from: 1.0, to: 1.03 };
   const zoom = scene.zoom ?? defaultZoom;
 
   const inner = (() => {

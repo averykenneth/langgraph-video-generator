@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
 
+export type DisplayMode = "detail" | "ambient";
+
 export type SourceImageEntry = {
   id: string;
   file: string;
@@ -24,7 +26,29 @@ export type SourceImageEntry = {
   best_for: string[];
   avoid_when: string[];
   mood: string;
+  display_mode?: DisplayMode;
 };
+
+const DETAIL_CATEGORIES = new Set([
+  "diagram",
+  "chart",
+  "procedure-plate",
+  "illustration",
+  "screenshot",
+]);
+
+// Detail = content-dense images where cropping destroys meaning (diagrams, plates,
+// labeled illustrations). Render with fit=contain + minimal zoom. Ambient = photos
+// where cropping is fine; render with fit=cover + a gentler default zoom.
+export function deriveDisplayMode(entry: SourceImageEntry): DisplayMode {
+  if (entry.display_mode) return entry.display_mode;
+  if (DETAIL_CATEGORIES.has(entry.category)) return "detail";
+  if (entry.type === "diagram" || entry.type === "chart" || entry.type === "illustration" || entry.type === "screenshot") {
+    return "detail";
+  }
+  if (entry.labeled && entry.text_content.length >= 3) return "detail";
+  return "ambient";
+}
 
 const LIBRARY_JSON_PATH = resolve(
   dirname(fileURLToPath(import.meta.url)),
@@ -52,7 +76,8 @@ export function renderSourceImageLibraryForPrompt(): string {
     return "(no source images catalogued — do not emit local_image scenes)";
   }
   const lines = SOURCE_IMAGE_LIBRARY.map((i) => {
-    const header = `### ${i.id}  (${i.category}/${i.type}, ${i.orientation}, ${i.width}x${i.height}, topic: ${i.aviation_topic})`;
+    const mode = deriveDisplayMode(i);
+    const header = `### ${i.id}  (${i.category}/${i.type}, ${i.orientation}, ${i.width}x${i.height}, topic: ${i.aviation_topic}, display: ${mode})`;
     const subject = `- Subject: ${i.subject}`;
     const desc = `- Description: ${i.description}`;
     const tags = i.tags.length > 0 ? `- Tags: ${i.tags.join(", ")}` : "";

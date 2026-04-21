@@ -4,10 +4,10 @@ import type { SpeechMark } from "../pipeline/types.js";
 
 const API_BASE = process.env.ELEVENLABS_API_BASE ?? "https://api.elevenlabs.io";
 // Preferred voices (override with ELEVENLABS_VOICE_ID):
-//   Todd   g14YnDYCsy3k7XLlcKlO  — default
-//   Adam   pNInz6obpgDQGcFmaJgB  — deep American narrator
+//   Adam   pNInz6obpgDQGcFmaJgB  — default (deep American narrator)
+//   Todd   g14YnDYCsy3k7XLlcKlO  — alt
 //   Rachel 21m00Tcm4TlvDq8ikWAM  — clear American female
-const DEFAULT_VOICE = process.env.ELEVENLABS_VOICE_ID ?? "g14YnDYCsy3k7XLlcKlO";
+const DEFAULT_VOICE = process.env.ELEVENLABS_VOICE_ID ?? "pNInz6obpgDQGcFmaJgB";
 const DEFAULT_MODEL = process.env.ELEVENLABS_MODEL_ID ?? "eleven_multilingual_v2";
 const DEFAULT_FORMAT = process.env.ELEVENLABS_OUTPUT_FORMAT ?? "mp3_44100_128";
 
