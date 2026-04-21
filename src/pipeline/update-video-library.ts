@@ -24,7 +24,7 @@ type AviationRelevance = "direct" | "ambient" | "low";
 type VideoEntry = {
   id: string;
   file: string;
-  pexels_id: number;
+  pexels_id: number | null;
   pexels_url: string | null;
   photographer: string | null;
   photographer_url: string | null;
@@ -346,7 +346,7 @@ async function main(): Promise<void> {
   const existingByPexelsId = new Map<number, VideoEntry>();
   const existingFiles = new Set<string>();
   for (const entry of lib.entries) {
-    existingByPexelsId.set(entry.pexels_id, entry);
+    if (entry.pexels_id !== null) existingByPexelsId.set(entry.pexels_id, entry);
     existingFiles.add(basename(entry.file));
   }
 
@@ -367,7 +367,7 @@ async function main(): Promise<void> {
       const entry = await processFile(join(VIDEOS_DIR, file), existingByPexelsId);
       if (entry) {
         added.push(entry);
-        existingByPexelsId.set(entry.pexels_id, entry);
+        if (entry.pexels_id !== null) existingByPexelsId.set(entry.pexels_id, entry);
       }
     } catch (err) {
       console.error(`[error] ${file}: ${(err as Error).message}`);

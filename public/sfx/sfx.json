@@ -175,7 +175,7 @@
       "category": "tick",
       "duration_ms": 2510,
       "onset_ms": 109,
-      "default_gain_db": -4,
+      "default_gain_db": -10,
       "loudness_lufs": -19.4,
       "character": "tonal",
       "description": "Fast wall-clock ticking loop, ~2.5s of rapid ticks. Feels urgent.",

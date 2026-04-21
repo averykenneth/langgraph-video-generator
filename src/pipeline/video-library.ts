@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path";
 export type VideoEntry = {
   id: string;
   file: string;
-  pexels_id: number;
+  pexels_id: number | null;
   pexels_url: string | null;
   photographer: string | null;
   photographer_url: string | null;

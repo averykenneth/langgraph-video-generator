@@ -87,7 +87,12 @@ For every \`local_video\` / \`local_image\` scene:
 3. For \`local_video\`, also check: (a) the entry's \`duration_ms\` is at least scene duration, (b) \`orientation\` matches the target platform (portrait for short/TikTok, landscape for long/YouTube), (c) \`motion\` fits the energy beat (static for explanatory, fast-aerial for hook).
 4. For \`local_image\`, prefer entries whose \`text_content\` or \`subject\` names the exact concept in the narration. A labeled diagram beats a generic photo when teaching a term.
 5. Emit the entry's \`id\` EXACTLY as it appears in the library. If you invent an id, the scene will fail validation and the pipeline will abort.
-6. Reuse is fine — the same \`local_video\` id can appear across multiple scenes if it fits. Do not force variety at the cost of fit.
+6. Visual diversity (HARD rules — do not violate):
+   - **No asset may appear in more than 30% of scenes.** For a 12-scene video, that's 3 scenes max per id. For an 8-scene video, 2 scenes max.
+   - **No asset may appear in 2+ consecutive scenes.** Back-to-back reuse turns the video into a slideshow and kills retention.
+   - **Aim for at least \`ceil(scenes / 3)\` distinct ids** across the video. A 12-scene short should rotate through 4+ distinct ids; a 15-scene short through 5+.
+   - If the library is too thin to satisfy these limits for a given topic, PREFER a thematically-adjacent asset over a repeat — even a loosely-related cockpit clip breaks up 3 identical stills. Only repeat when every alternative is genuinely wrong.
+   - Mix modalities: alternate between \`local_image\` and \`local_video\` when possible. Stills feel static; b-roll adds motion. A 12-scene video with 12 images will feel like a PowerPoint.
 7. If NO library entry is a reasonable match, pick the closest ambient clip from VIDEO LIBRARY (e.g. a sky/runway shot) and let \`text_overlay\` carry the meaning. Never stretch a bad match; never invent an id.
 
 ## Text overlays (replaces the old TitleCard / CheckrideCountdown components)
