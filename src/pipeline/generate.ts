@@ -7,7 +7,7 @@ import { z } from "zod";
 import { TopicSchema, type Script, type Topic } from "./types.js";
 import { Timer } from "./timing.js";
 import { generateScript } from "../providers/openai.js";
-import { synthesize } from "../providers/google-tts.js";
+import { synthesize } from "../providers/elevenlabs.js";
 import { findVideoById, VIDEO_LIBRARY } from "./video-library.js";
 import { findSourceImageById, SOURCE_IMAGE_LIBRARY } from "./source-image-library.js";
 
