@@ -19,7 +19,7 @@ export const BrandFooter: React.FC<{ orientation: "portrait" | "landscape" }> = 
         letterSpacing: "0.04em",
       }}
     >
-      @rdvideogenerator
+      @radialcoach
     </div>
   );
 };
