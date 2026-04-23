@@ -14,6 +14,12 @@ import {
   findSourceImageById,
   SOURCE_IMAGE_LIBRARY,
 } from "./source-image-library.js";
+import { findSongById, SONGS_LIBRARY } from "./songs-library.js";
+import {
+  incrementUsageForScript,
+  loadAssetUsage,
+  saveAssetUsage,
+} from "./asset-usage.js";
 
 const TopicsFileSchema = z.object({ topics: z.array(TopicSchema) });
 
@@ -80,6 +86,12 @@ function resolveLocalReferences(script: Script): { script: Script; errors: strin
     } else {
       thumbnailFile = thumb.file;
     }
+  }
+
+  if (script.music?.song_id && !findSongById(script.music.song_id)) {
+    errors.push(
+      `music.song_id "${script.music.song_id}" not in songs library. Available: ${SONGS_LIBRARY.map((s) => s.id).join(", ") || "(none)"}`,
+    );
   }
 
   return {
@@ -199,7 +211,14 @@ async function main() {
 
   const timer = new Timer(`generate-${topic.slug}`);
 
-  const rawScript = await timer.time("claude_script_generation", () => generateScript(topic));
+  const usage = loadAssetUsage();
+  const trackedVideos = Object.keys(usage.videos).length;
+  const trackedImages = Object.keys(usage.images).length;
+  console.log(
+    `[pipeline] asset-usage: ${trackedVideos} videos / ${trackedImages} images previously used`,
+  );
+
+  const rawScript = await timer.time("claude_script_generation", () => generateScript(topic, usage));
   const { script, errors } = resolveLocalReferences(rawScript);
   if (errors.length > 0) {
     console.error(`[pipeline] script references ${errors.length} unknown local asset(s):`);
@@ -213,6 +232,20 @@ async function main() {
   await timer.time("persist_script_json", () => persistScript(script));
   console.log(`[pipeline] script: ${script.scenes.length} scenes, ${script.full_narration.split(/\s+/).length} words`);
   reportLocalAssetUsage(script);
+
+  if (script.music) {
+    const song = findSongById(script.music.song_id);
+    const gain = script.music.gain_db ?? song?.default_gain_db ?? -22;
+    console.log(
+      `[pipeline] music bed → "${script.music.song_id}" @ ${gain} dB${script.music.rationale ? ` — ${script.music.rationale}` : ""}`,
+    );
+  } else {
+    console.log(`[pipeline] music bed → (none — script omitted music field)`);
+  }
+
+  incrementUsageForScript(usage, script);
+  await saveAssetUsage(usage);
+  console.log(`[pipeline] asset-usage: counted this script — public/asset-usage.json updated`);
 
   let finalScript = script;
   if (!values["skip-voice"]) {

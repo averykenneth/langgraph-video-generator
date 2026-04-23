@@ -79,6 +79,15 @@ export const SceneSchema = z.object({
 export type Scene = z.infer<typeof SceneSchema>;
 export type TextOverlay = NonNullable<Scene["text_overlay"]>;
 
+export const MusicBedSchema = z.object({
+  song_id: z.string(),
+  gain_db: z.number().min(-40).max(0).optional(),
+  fade_in_ms: z.number().min(0).max(10000).optional(),
+  fade_out_ms: z.number().min(0).max(10000).optional(),
+  rationale: z.string().optional(),
+});
+export type MusicBed = z.infer<typeof MusicBedSchema>;
+
 export const ScriptSchema = z.object({
   slug: z.string(),
   title: z.string(),
@@ -96,6 +105,7 @@ export const ScriptSchema = z.object({
   }),
   thumbnail_image_id: z.string(),
   thumbnail_image_file: z.string().optional(),
+  music: MusicBedSchema.optional(),
   music_suggestions: z
     .array(
       z.object({

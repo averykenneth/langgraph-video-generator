@@ -9,12 +9,49 @@ function dbToVolume(db: number | undefined): number {
   return Math.max(0, Math.min(1, Math.pow(10, db / 20)));
 }
 
+// Music bed defaults — voice sits at 0 dB; music rides ~22 dB below by default
+// so narration stays clearly audible. Lyrical tracks should override this lower
+// (e.g. -28 dB) via the script's music.gain_db field.
+const MUSIC_DEFAULT_GAIN_DB = -22;
+const MUSIC_DEFAULT_FADE_IN_MS = 800;
+const MUSIC_DEFAULT_FADE_OUT_MS = 1500;
+
 export const Short: React.FC<{ script: Script }> = ({ script }) => {
   const { fps } = useVideoConfig();
+
+  const lastScene = script.scenes[script.scenes.length - 1];
+  const totalDurationSec = lastScene?.end_seconds ?? 0;
+  const totalFrames = Math.max(1, Math.round(totalDurationSec * fps));
+
+  const music = script.music;
+  const musicTargetVol = dbToVolume(music?.gain_db ?? MUSIC_DEFAULT_GAIN_DB);
+  const musicFadeInFrames = Math.round(((music?.fade_in_ms ?? MUSIC_DEFAULT_FADE_IN_MS) / 1000) * fps);
+  const musicFadeOutFrames = Math.round(((music?.fade_out_ms ?? MUSIC_DEFAULT_FADE_OUT_MS) / 1000) * fps);
+
+  // Linear fade-in then fade-out around a constant ducking gain.
+  const musicVolume = (frame: number): number => {
+    if (musicFadeInFrames > 0 && frame < musicFadeInFrames) {
+      return musicTargetVol * (frame / musicFadeInFrames);
+    }
+    const fadeOutStart = totalFrames - musicFadeOutFrames;
+    if (musicFadeOutFrames > 0 && frame >= fadeOutStart) {
+      const remaining = Math.max(0, totalFrames - frame);
+      return musicTargetVol * (remaining / musicFadeOutFrames);
+    }
+    return musicTargetVol;
+  };
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#050810" }}>
       <Audio src={staticFile(`voice/${script.slug}.mp3`)} />
+
+      {music ? (
+        <Audio
+          src={staticFile(`songs/${music.song_id}.mp3`)}
+          volume={musicVolume}
+          loop
+        />
+      ) : null}
 
       {script.scenes.map((scene) => {
         const from = Math.round(scene.start_seconds * fps);

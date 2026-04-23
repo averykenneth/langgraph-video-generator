@@ -4,6 +4,8 @@ import { ScriptSchema, type Script, type Topic } from "../pipeline/types.js";
 import { renderSfxLibraryForPrompt } from "../pipeline/sfx-library.js";
 import { renderVideoLibraryForPrompt } from "../pipeline/video-library.js";
 import { renderSourceImageLibraryForPrompt } from "../pipeline/source-image-library.js";
+import { renderSongsLibraryForPrompt } from "../pipeline/songs-library.js";
+import type { AssetUsage } from "../pipeline/asset-usage.js";
 import { AVIATION_STYLE_GUIDE } from "./anthropic.js";
 
 const DEBUG_DIR = process.env.CLAUDE_DEBUG_DIR ?? "debug/claude";
@@ -15,7 +17,7 @@ const SYSTEM_INSTRUCTIONS = `You are a senior aviation content director writing 
 
 Respond with ONLY a single JSON object matching the schema the user describes. No markdown, no prose, no explanation outside the JSON.`;
 
-function buildUserPrompt(topic: Topic): string {
+function buildUserPrompt(topic: Topic, usage?: AssetUsage): string {
   const assets = topic.assets
     ? `Available assets:
 ${topic.assets.simulator_frequency ? `- simulator frequency: ${topic.assets.simulator_frequency}\n` : ""}${topic.assets.chart ? `- chart: ${topic.assets.chart}\n` : ""}`
@@ -33,13 +35,37 @@ ${renderSfxLibraryForPrompt()}
 
 ## VIDEO LIBRARY (local b-roll / footage — pick by exact \`id\` for local_video scenes)
 
-${renderVideoLibraryForPrompt()}
+${renderVideoLibraryForPrompt(usage)}
 
 ---
 
 ## SOURCE IMAGE LIBRARY (local reference images — pick by exact \`id\` for local_image scenes and for thumbnail_image_id)
 
-${renderSourceImageLibraryForPrompt()}
+${renderSourceImageLibraryForPrompt(usage)}
+
+---
+
+## MUSIC LIBRARY (local songs — pick ONE for the music bed via the \`music\` field)
+
+${renderSongsLibraryForPrompt()}
+
+---
+
+## MUSIC SELECTION POLICY
+
+Always set the \`music\` field. Pick the song whose vibe and energy best matches the topic's emotional arc — match \`mood\`, not just genre. Hard rules:
+- The music sits UNDER narration. Voice must always be the loudest element.
+- Prefer instrumental tracks (\`lyrics: no\`) when narration is dense or technical.
+- If you choose a track with \`lyrics: YES\`, you MUST set \`gain_db\` to -28 or lower so lyrics don't compete with the voiceover.
+- For instrumentals, you can omit \`gain_db\` to use the song's default (typically -22 dB).
+- Use fades for polish: default \`fade_in_ms: 800\`, \`fade_out_ms: 1500\`. Override only if the topic needs a hard slam-in.
+- Match TikTok-vs-YouTube intent: phonk/edgy = TikTok; cinematic/orchestral or lo-fi = both.
+
+---
+
+## ASSET REUSE POLICY
+
+Each asset entry includes a \`Used: N times in [topics]\` line. Strongly prefer assets with **lower** counts, especially \`Used: 0 times\`. Avoid the most-used asset in the library unless it is the clearest possible fit and no comparable alternative exists. Within a single script, do not repeat the same local_video or local_image more than twice; spread coverage across the catalog so the channel doesn't look repetitive across topics.
 
 ---
 
@@ -84,6 +110,13 @@ Required JSON schema (emit EXACTLY these fields, no extras):
   "youtube": { "title": "string", "description": "string", "tags": ["3-15 tags"] },
   "tiktok": { "caption": "string", "hashtags": ["3-5 hashtags"] },
   "thumbnail_image_id": "string — exact id from SOURCE IMAGE LIBRARY",
+  "music": {
+    "song_id": "string — exact id from MUSIC LIBRARY",
+    "gain_db": number (optional, range -40..0; defaults to song's default_gain_db; lower = quieter under voice),
+    "fade_in_ms": number (optional, default 800),
+    "fade_out_ms": number (optional, default 1500),
+    "rationale": "one-sentence reason this song fits the topic"
+  },
   "music_suggestions": [
     { "query": "string <= 50 chars", "vibe": "3-6 words", "platform": "tiktok|youtube|both", "rationale": "one sentence" },
     { ... },
@@ -97,6 +130,7 @@ Hard constraints:
 - Each scene's end_seconds MUST equal the next scene's start_seconds.
 - full_narration MUST equal the scene narrations joined by single spaces (exactly).
 - music_suggestions MUST have exactly 3 entries, meaningfully different.
+- music.song_id MUST exactly match an id from the MUSIC LIBRARY above (not a music_suggestions query).
 
 Emit a single JSON object only.`;
 }
@@ -166,8 +200,8 @@ async function writeDebugLog(
   }
 }
 
-export async function generateScript(topic: Topic): Promise<Script> {
-  const user = buildUserPrompt(topic);
+export async function generateScript(topic: Topic, usage?: AssetUsage): Promise<Script> {
+  const user = buildUserPrompt(topic, usage);
   const maxAttempts = 2;
   let lastError: Error | null = null;
   let lastRaw: string | null = null;

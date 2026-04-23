@@ -71,7 +71,10 @@ export function findSourceImageById(id: string): SourceImageEntry | undefined {
   return SOURCE_IMAGE_LIBRARY.find((e) => e.id === id);
 }
 
-export function renderSourceImageLibraryForPrompt(): string {
+import type { AssetUsage, AssetUsageEntry } from "./asset-usage.js";
+import { formatUsageHint } from "./asset-usage.js";
+
+export function renderSourceImageLibraryForPrompt(usage?: AssetUsage): string {
   if (SOURCE_IMAGE_LIBRARY.length === 0) {
     return "(no source images catalogued — do not emit local_image scenes)";
   }
@@ -86,7 +89,9 @@ export function renderSourceImageLibraryForPrompt(): string {
       : "";
     const bestFor = i.best_for.length > 0 ? `- Best for: ${i.best_for.map((b) => `"${b}"`).join(", ")}` : "";
     const avoid = i.avoid_when.length > 0 ? `- Avoid when: ${i.avoid_when.map((a) => `"${a}"`).join(", ")}` : "";
-    return [header, subject, desc, tags, text, bestFor, avoid].filter(Boolean).join("\n");
+    const entry: AssetUsageEntry | undefined = usage?.images[i.id];
+    const usageLine = usage ? `- ${formatUsageHint(entry)}` : "";
+    return [header, subject, desc, tags, text, bestFor, avoid, usageLine].filter(Boolean).join("\n");
   });
   return lines.join("\n\n");
 }

@@ -53,7 +53,10 @@ export function findVideoById(id: string): VideoEntry | undefined {
   return VIDEO_LIBRARY.find((e) => e.id === id);
 }
 
-export function renderVideoLibraryForPrompt(): string {
+import type { AssetUsage, AssetUsageEntry } from "./asset-usage.js";
+import { formatUsageHint } from "./asset-usage.js";
+
+export function renderVideoLibraryForPrompt(usage?: AssetUsage): string {
   if (VIDEO_LIBRARY.length === 0) return "(no local videos catalogued — do not emit local_video scenes)";
   const lines = VIDEO_LIBRARY.map((v) => {
     const durS = Math.round(v.duration_ms / 1000);
@@ -64,7 +67,9 @@ export function renderVideoLibraryForPrompt(): string {
     const useFor = v.use_for.length > 0 ? `- Use for: ${v.use_for.map((u) => `"${u}"`).join(", ")}` : "";
     const avoid = v.avoid_when.length > 0 ? `- Avoid when: ${v.avoid_when.map((a) => `"${a}"`).join(", ")}` : "";
     const placement = v.placement_hint ? `- Placement: ${v.placement_hint}` : "";
-    return [header, setting, desc, tags, useFor, avoid, placement].filter(Boolean).join("\n");
+    const entry: AssetUsageEntry | undefined = usage?.videos[v.id];
+    const usageLine = usage ? `- ${formatUsageHint(entry)}` : "";
+    return [header, setting, desc, tags, useFor, avoid, placement, usageLine].filter(Boolean).join("\n");
   });
   return lines.join("\n\n");
 }

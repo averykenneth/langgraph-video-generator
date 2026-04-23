@@ -57,3 +57,16 @@ topics:
       - "If something goes wrong, your eyes are already adjusted to see emergency exit lighting"
       - "FAA requires evacuation in 90 seconds — no time for your pupils to catch up"
       - "Same reason window shades go up: lets crew see outside conditions and aids rescue visibility"
+
+  - slug: squawk-codes-7500-7600-7700
+    title: "The 3 Squawk Codes That Scramble Fighters"
+    angle: "Dial these three digits into a transponder and a pair of F-16s is already spinning up. Pilots never say them out loud for a reason."
+    audience: "anyone (viral-friendly aviation trivia)"
+    duration_seconds: 59
+    platform: short
+    key_points:
+      - "7500 = hijack — silent alert, never spoken on the radio so the hijacker doesn't know"
+      - "7600 = lost communications — tells ATC you can hear them but can't transmit"
+      - "7700 = general emergency — instantly highlights you on every controller's scope"
+      - "NORAD and FAA monitor for these codes 24/7; squawking 7500 by accident triggers a real response"
+      - "Why pilots set 1200 (VFR) carefully — fat-fingering through 7700 on the dial has scrambled jets before"
