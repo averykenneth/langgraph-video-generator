@@ -6,6 +6,8 @@ const API_BASE = process.env.ELEVENLABS_API_BASE ?? "https://api.elevenlabs.io";
 // Preferred voices (override with ELEVENLABS_VOICE_ID):
 //   Adam   pNInz6obpgDQGcFmaJgB  — default (deep American narrator)
 //   Todd   g14YnDYCsy3k7XLlcKlO  — alt
+//   Jon    Cz0K1kOv9tD8l0b5Qu53  — alt
+//   Andy   CbRiJXXYVxEnJjySwh4y  — alt
 //   Rachel 21m00Tcm4TlvDq8ikWAM  — clear American female
 const DEFAULT_VOICE = process.env.ELEVENLABS_VOICE_ID ?? "pNInz6obpgDQGcFmaJgB";
 const DEFAULT_MODEL = process.env.ELEVENLABS_MODEL_ID ?? "eleven_multilingual_v2";
