@@ -1,0 +1,90 @@
+slug: radialcoach-cuna
+title: RadialCoach cuña (end-roll sponsor stinger)
+voice_id: pNInz6obpgDQGcFmaJgB  # Adam — keep consistent ad-voice across cuñas
+width: 1080
+height: 1920
+fps: 30
+
+# 4 sentences, ~5s of voice. Beats anchor to sentence prefixes; each beat
+# holds until the next beat starts (or until voice ends + outro takes over).
+narration: |
+  Lost on VOR intercepts? Free coach. Real answers. Try radialcoach dot com.
+
+url_rewrites:
+  - spoken: radialcoach dot com
+    display: radialcoach.com
+
+# Cinematic clip used by Beat 4 (the URL moment). The first 3 beats are still
+# images and ignore this. mouse track is from the original demo recording but
+# unused here — kept only because the schema requires it.
+source:
+  video: videos/36675372-nighttime-approach-from-airplane-cockpit.mp4
+  mouse: app-demo/vor-simulation-demo1.mouse.jsonl
+  width: 2160
+  height: 3840
+
+# Phonk for the stinger — designed for 7-8s short-form hits, much punchier
+# pattern interrupt than the synthwave bed. Voice ducks deeper because the
+# track has lyrics.
+music:
+  song_id: dvrst-close-eyes
+  voice_duck_db: -30
+  tail_db: -14
+  fade_in_ms: 200
+  fade_out_ms: 800
+
+beats:
+  # Cold-open hero — confused pilot with VOR sectional, Ken Burns push toward
+  # the face. focal y=40 lifts the face into the upper-mid frame so the title
+  # text lands cleanly over the chart in his lap.
+  - sentence_starts_with: "Lost on VOR"
+    image_file: source_images/pilot-confused-vor.png
+    zoom: 1.12
+    focal: { x: 50, y: 40 }
+    sfx:
+      - { kind: cinematic-whoosh-deep-impact-1143, at: 0, gain_db: -4 }
+
+  # Payoff still — leg-1-done frame, Ken Burns into the green DONE badge in
+  # the flight plan column. Trailer riser sells the "it works" moment.
+  - sentence_starts_with: "Free coach"
+    image_file: app-demo/frames/05_leg1-done.jpg
+    zoom: 1.18
+    focal: { x: 88, y: 62 }
+    text: "FREE COACH"
+    text_style: title
+    sfx:
+      - { kind: cinematic-trailer-riser-790, at: 0, gain_db: -8 }
+
+  # Proof still — ask-coach frame, Ken Burns into the chat panel right side.
+  - sentence_starts_with: "Real answers"
+    image_file: app-demo/frames/01_ask-coach.jpg
+    zoom: 1.22
+    focal: { x: 92, y: 56 }
+    text: "REAL ANSWERS"
+    text_style: title
+
+  # Cinematic moment — night cockpit POV with city lights blurred through the
+  # windshield, plays under the URL voice. No overlay text; the logo card
+  # carries the brand reveal next.
+  - sentence_starts_with: "Try radialcoach"
+    src_start: 4
+    src_end: 7
+    zoom: 1.0
+    focal: { x: 1080, y: 1920 }
+    sfx:
+      - { kind: air-woosh-1489, at: 0, gain_db: -12 }
+
+outro:
+  duration_seconds: 2.5
+  logo_image: branding/radialcoach_logo.png
+  headline_line1: "VOR & ATC"
+  headline_line2: "finally make sense."
+  url: radialcoach.com
+  footer: "free · no signup · in your browser"
+  accent_color: "#7dd3fc"
+  bg_video:
+    file: videos/36675372-nighttime-approach-from-airplane-cockpit.mp4
+    src_start: 8
+    scrim_opacity: 0.62
+  sfx:
+    - { kind: cinematic-whoosh-fast-transition-1492, at: 0, gain_db: -10 }

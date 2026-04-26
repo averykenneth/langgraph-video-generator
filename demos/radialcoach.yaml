@@ -1,0 +1,110 @@
+slug: radialcoach
+title: RadialCoach VOR/ATC trainer
+voice_id: pNInz6obpgDQGcFmaJgB  # Adam — deep American narrator
+width: 1080
+height: 1920
+fps: 30
+
+# One paragraph, period-separated. Each beat below anchors to a sentence here
+# by the first words of that sentence — the generator looks up the actual TTS
+# timing and uses it as the beat's promo_start.
+narration: |
+  VOR intercepts. Still confusing? Ask the coach. Real instructor knowledge.
+  Set your radials. One click — and the simulator flies live, while the coach
+  walks you through every turn. Intercept two-four-zero inbound. Leg one — done.
+  Leg two — locked in. Try it free at radialcoach dot com. No signup. Built by
+  a pilot, for pilots.
+
+# Voice TTS gets natural pronunciation; captions show what humans expect to read.
+url_rewrites:
+  - spoken: radialcoach dot com
+    display: radialcoach.com
+
+source:
+  video: app-demo/vor-simulation-demo1.mp4
+  mouse: app-demo/vor-simulation-demo1.mouse.jsonl
+  width: 2750
+  height: 1660
+
+music:
+  song_id: synthwave-goose-blade-runner-2049
+  voice_duck_db: -28
+  tail_db: -18
+
+beats:
+  - sentence_starts_with: "VOR intercepts"
+    src_start: 0
+    src_end: 3
+    zoom: 1.0
+    focal: { x: 1375, y: 830 }
+
+  - sentence_starts_with: "Still confusing"
+    src_start: 3
+    src_end: 5
+    zoom: 1.05
+    focal: cursor
+
+  - sentence_starts_with: "Ask the coach"
+    src_start: 5
+    src_end: 12
+    zoom: 1.1
+    focal: { x: 2460, y: 750 }
+
+  - sentence_starts_with: "Set your radials"
+    src_start: 45
+    src_end: 52
+    zoom: 1.15
+    focal: cursor
+    sfx:
+      - { kind: click, at: 1.6, gain_db: -6 }
+
+  - sentence_starts_with: "One click"
+    src_start: 54
+    src_end: 60
+    zoom: 1.0
+    focal: cursor
+    sfx:
+      - { kind: cinematic-whoosh-fast-transition-1492, at: 0, gain_db: -8 }
+
+  - sentence_starts_with: "Intercept two-four-zero"
+    src_start: 80
+    src_end: 86
+    zoom: 1.05
+    focal: { x: 560, y: 530 }
+
+  - sentence_starts_with: "Leg one"
+    src_start: 207
+    src_end: 211
+    zoom: 1.15
+    focal: { x: 560, y: 640 }
+    text: "LEG 1  ✓"
+    text_style: title
+    sfx:
+      - { kind: riser, at: 0, gain_db: -10 }
+
+  - sentence_starts_with: "Leg two"
+    src_start: 314
+    src_end: 317
+    zoom: 1.15
+    focal: { x: 1180, y: 1010 }
+    text: "LEG 2  ✓"
+    text_style: title
+    sfx:
+      - { kind: cinematic-trailer-riser-790, at: 0, gain_db: -10 }
+
+  - sentence_starts_with: "Try it free"
+    src_start: 318
+    src_end: 327
+    zoom: 1.0
+    focal: { x: 1100, y: 900 }
+
+outro:
+  duration_seconds: 7
+  logo_image: branding/radialcoach_logo.png
+  headline_line1: "VOR & ATC"
+  headline_line2: "finally make sense."
+  url: radialcoach.com
+  footer: "free · no signup · in your browser"
+  accent_color: "#7dd3fc"
+  sfx:
+    - { kind: cinematic-whoosh-fast-transition-1492, at: 0, gain_db: -8 }

@@ -90,7 +90,12 @@ export function incrementUsageForScript(usage: AssetUsage, script: Script): Asse
 }
 
 export function formatUsageHint(entry: AssetUsageEntry | undefined): string {
-  if (!entry || entry.count === 0) return "Used: 0 times (unused — preferred)";
+  if (!entry || entry.count === 0) {
+    return "Used: 0 times — UNUSED, PREFER THIS";
+  }
   const topics = entry.topics.slice(-3).join(", ");
-  return `Used: ${entry.count} times in [${topics}]`;
+  if (entry.count >= 3) {
+    return `Used: ${entry.count} times in [${topics}] — OVERUSED, AVOID unless no unused alternative fits`;
+  }
+  return `Used: ${entry.count} times in [${topics}] — already shown, prefer an unused alternative`;
 }

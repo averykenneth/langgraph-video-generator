@@ -85,6 +85,34 @@ topics:
       - "There's real precedent: a 1975 incident where bad catering meals incapacitated multiple crew on a flight from Anchorage drove the rule into industry practice"
       - "Flight attendants serve trays from separate galleys/carts so the meals can't be cross-contaminated by accident"
 
+  - slug: spatial-disorientation-the-leans
+    title: "Why Your Body Lies to You in the Clouds"
+    angle: "In IMC, your inner ear will tell you you're straight and level — while the instruments scream you're in a 30° bank. The FAA gave VFR pilots who fly into cloud an average lifespan: 178 seconds."
+    audience: "student pilots, IFR trainees, aviation curious"
+    duration_seconds: 60
+    platform: short
+    key_points:
+      - "Your inner ear's vestibular system measures motion through fluid in the semicircular canals — it works great on the ground, and lies to you in cloud"
+      - "After ~20 seconds in a steady, coordinated turn the fluid stabilizes and your body literally feels level — pilots call this 'the leans'"
+      - "When you correct back to wings-level, the same fluid moves the OPPOSITE way and now your body screams you're banking the other direction — even though the instruments show level flight"
+      - "This is how the graveyard spiral starts: pilot believes their body, fights the attitude indicator, tightens the turn, nose drops, airspeed builds — recovery requires reducing power, leveling wings on the AI, then easing the nose up"
+      - "The FAA's 178-Seconds-to-Live study: VFR pilots who flew into IMC averaged less than three minutes before losing control"
+      - "The rule that survives every IFR checkride: trust the instruments, not your body — the AI, HSI, and altimeter are the only senses that work in cloud"
+
+  - slug: two-person-cockpit-rule
+    title: "Why a Flight Attendant Takes the Pilot's Seat"
+    angle: "Captain gets up to use the lav. Before he can stand, a flight attendant is already buckling into his seat. There's a reason — and it's named after a flight that never landed."
+    audience: "anyone who's ever flown (viral-friendly aviation trivia)"
+    duration_seconds: 58
+    platform: short
+    key_points:
+      - "On most major airlines, the cockpit is never allowed to have just one pilot in it — even for a 90-second bathroom break"
+      - "When one pilot needs to leave the flight deck, a flight attendant enters and sits in their seat until they return — a 'two-person rule'"
+      - "The rule exists because of Germanwings Flight 9525 in 2015: the first officer waited for the captain to leave the cockpit, locked the reinforced door, and deliberately flew the A320 into a mountain in the French Alps. 150 people died."
+      - "Reinforced cockpit doors were installed industry-wide after 9/11 to keep threats OUT — Germanwings showed they could also lock a sane pilot OUT"
+      - "After 9525, the EU and most major carriers (Lufthansa, Air France, Ryanair, easyJet, plus US carriers like Delta, United, American) made the two-person cockpit rule standard procedure"
+      - "Some EU regulators briefly relaxed the rule in 2017 — most airlines kept it anyway, because the cost of being wrong is 150 lives"
+
   - slug: first-solo-feels-like
     title: "What Your First Solo Actually Feels Like"
     angle: "Your instructor unbuckles, climbs out, and says 'three takeoffs and landings — I'll be on the radio.' The door closes. You realize the plane is suddenly lighter, the seat next to you is empty, and there's no one left to fix what you break."

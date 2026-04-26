@@ -78,7 +78,14 @@ export function renderSourceImageLibraryForPrompt(usage?: AssetUsage): string {
   if (SOURCE_IMAGE_LIBRARY.length === 0) {
     return "(no source images catalogued — do not emit local_image scenes)";
   }
-  const lines = SOURCE_IMAGE_LIBRARY.map((i) => {
+  // Show unused images first so fresh inventory leads the prompt.
+  const ordered = usage
+    ? [...SOURCE_IMAGE_LIBRARY].sort(
+        (a, b) =>
+          (usage.images[a.id]?.count ?? 0) - (usage.images[b.id]?.count ?? 0),
+      )
+    : SOURCE_IMAGE_LIBRARY;
+  const lines = ordered.map((i) => {
     const mode = deriveDisplayMode(i);
     const header = `### ${i.id}  (${i.category}/${i.type}, ${i.orientation}, ${i.width}x${i.height}, topic: ${i.aviation_topic}, display: ${mode})`;
     const subject = `- Subject: ${i.subject}`;

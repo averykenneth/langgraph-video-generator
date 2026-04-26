@@ -58,7 +58,14 @@ import { formatUsageHint } from "./asset-usage.js";
 
 export function renderVideoLibraryForPrompt(usage?: AssetUsage): string {
   if (VIDEO_LIBRARY.length === 0) return "(no local videos catalogued — do not emit local_video scenes)";
-  const lines = VIDEO_LIBRARY.map((v) => {
+  // Show unused assets first so the model sees fresh inventory before drifting to repeats.
+  const ordered = usage
+    ? [...VIDEO_LIBRARY].sort(
+        (a, b) =>
+          (usage.videos[a.id]?.count ?? 0) - (usage.videos[b.id]?.count ?? 0),
+      )
+    : VIDEO_LIBRARY;
+  const lines = ordered.map((v) => {
     const durS = Math.round(v.duration_ms / 1000);
     const header = `### ${v.id}  (${v.category}/${v.orientation}, ${durS}s, ${v.width}x${v.height}, aviation_relevance: ${v.aviation_relevance})`;
     const setting = `- Setting: ${v.time_of_day}, weather: ${v.weather}, motion: ${v.motion}, mood: ${v.mood}${v.has_aircraft ? ", aircraft visible" : ""}${v.has_people ? ", people visible" : ""}`;

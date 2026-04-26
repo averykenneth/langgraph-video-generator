@@ -63,9 +63,16 @@ Always set the \`music\` field. Pick the song whose vibe and energy best matches
 
 ---
 
-## ASSET REUSE POLICY
+## ASSET REUSE POLICY (HARD RULES — the channel looks repetitive when these are violated)
 
-Each asset entry includes a \`Used: N times in [topics]\` line. Strongly prefer assets with **lower** counts, especially \`Used: 0 times\`. Avoid the most-used asset in the library unless it is the clearest possible fit and no comparable alternative exists. Within a single script, do not repeat the same local_video or local_image more than twice; spread coverage across the catalog so the channel doesn't look repetitive across topics.
+Each asset entry includes a \`Used: N times\` line. The library above is sorted with \`Used: 0\` (UNUSED) first.
+
+1. **Unused first.** If any UNUSED asset in the library plausibly fits a scene's narration, you MUST pick it over a previously-used asset. "Plausibly fits" = the asset's category, tags, \`use_for\` / \`best_for\`, or description align with what the scene depicts. Do not skip an unused asset just because a used asset feels marginally better — variety matters more than a 5% better fit.
+2. **No within-script repeats.** Each \`local_video\` id and each \`local_image\` id may appear AT MOST ONCE across all scenes of this script. Use the thumbnail_image_id slot for an image you don't otherwise reuse in a scene.
+3. **Reuse only as a last resort.** Repeating an asset that's already \`Used: N≥1\` is allowed ONLY when no unused asset in the library plausibly fits. If you reuse, prefer the lowest-count one.
+4. **Avoid OVERUSED.** Assets flagged \`OVERUSED\` (Used ≥3) are off-limits unless literally nothing else fits. If you pick one, you are asserting that every unused asset in the library is wrong for the scene.
+
+The renderer logs your picks against the usage file after every run; recurring reuse will be flagged and the script regenerated.
 
 ---
 

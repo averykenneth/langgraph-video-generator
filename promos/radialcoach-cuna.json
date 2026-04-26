@@ -1,0 +1,114 @@
+{
+  "slug": "radialcoach-cuna",
+  "title": "RadialCoach cuña (end-roll sponsor stinger)",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "total_seconds": 7.186999999999999,
+  "voice_duration": 4.686999999999999,
+  "source": {
+    "video": "videos/36675372-nighttime-approach-from-airplane-cockpit.mp4",
+    "mouse": "app-demo/vor-simulation-demo1.mouse.jsonl",
+    "width": 2160,
+    "height": 3840
+  },
+  "music": {
+    "song_id": "dvrst-close-eyes",
+    "voice_duck_db": -30,
+    "tail_db": -14,
+    "fade_in_ms": 200,
+    "fade_out_ms": 800
+  },
+  "segments": [
+    {
+      "promo_start": 0,
+      "promo_end": 1.927,
+      "image_file": "source_images/pilot-confused-vor.png",
+      "zoom": 1.12,
+      "focal": {
+        "x": 50,
+        "y": 40
+      },
+      "text_style": "caption",
+      "sfx": [
+        {
+          "kind": "cinematic-whoosh-deep-impact-1143",
+          "at": 0,
+          "gain_db": -4
+        }
+      ]
+    },
+    {
+      "promo_start": 1.927,
+      "promo_end": 2.728,
+      "image_file": "app-demo/frames/05_leg1-done.jpg",
+      "zoom": 1.18,
+      "focal": {
+        "x": 88,
+        "y": 62
+      },
+      "text": "FREE COACH",
+      "text_style": "title",
+      "sfx": [
+        {
+          "kind": "cinematic-trailer-riser-790",
+          "at": 0,
+          "gain_db": -8
+        }
+      ]
+    },
+    {
+      "promo_start": 2.728,
+      "promo_end": 3.773,
+      "image_file": "app-demo/frames/01_ask-coach.jpg",
+      "zoom": 1.22,
+      "focal": {
+        "x": 92,
+        "y": 56
+      },
+      "text": "REAL ANSWERS",
+      "text_style": "title"
+    },
+    {
+      "promo_start": 3.773,
+      "promo_end": 4.686999999999999,
+      "src_start": 4,
+      "src_end": 7,
+      "zoom": 1,
+      "focal": {
+        "x": 1080,
+        "y": 1920
+      },
+      "text_style": "caption",
+      "sfx": [
+        {
+          "kind": "air-woosh-1489",
+          "at": 0,
+          "gain_db": -12
+        }
+      ]
+    }
+  ],
+  "outro": {
+    "promo_start": 4.686999999999999,
+    "promo_end": 7.186999999999999,
+    "logo_image": "branding/radialcoach_logo.png",
+    "headline_line1": "VOR & ATC",
+    "headline_line2": "finally make sense.",
+    "url": "radialcoach.com",
+    "footer": "free · no signup · in your browser",
+    "accent_color": "#7dd3fc",
+    "bg_video": {
+      "file": "videos/36675372-nighttime-approach-from-airplane-cockpit.mp4",
+      "src_start": 8,
+      "scrim_opacity": 0.62
+    },
+    "sfx": [
+      {
+        "kind": "cinematic-whoosh-fast-transition-1492",
+        "at": 0,
+        "gain_db": -10
+      }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DemoPromoScriptSchema } from "./demo-promo-types.js";
 
 export const TopicSchema = z.object({
   slug: z.string(),
@@ -116,6 +117,10 @@ export const ScriptSchema = z.object({
       }),
     )
     .length(3),
+  // Optional end-roll cuña (sponsor stinger). Injected by `compose --cuna <slug>`,
+  // never authored into script.json by the generator — keeps generated scripts
+  // sponsor-agnostic.
+  cuna_promo: DemoPromoScriptSchema.optional(),
 });
 export type Script = z.infer<typeof ScriptSchema>;
 

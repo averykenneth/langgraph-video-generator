@@ -5,11 +5,25 @@ import { readFile, mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { ScriptSchema, type Script } from "./types.js";
+import {
+  DemoPromoScriptSchema,
+  type DemoPromoScript,
+} from "./demo-promo-types.js";
 import { Timer } from "./timing.js";
 
 async function loadScript(path: string): Promise<Script> {
   const raw = await readFile(path, "utf8");
   return ScriptSchema.parse(JSON.parse(raw));
+}
+
+async function loadCuna(slug: string): Promise<DemoPromoScript> {
+  const path = `promos/${slug}.json`;
+  const raw = await readFile(path, "utf8").catch(() => {
+    throw new Error(
+      `cuña promo not found at ${path}. Run: npm run generate:demo-promo -- --demo ${slug}`,
+    );
+  });
+  return DemoPromoScriptSchema.parse(JSON.parse(raw));
 }
 
 async function main() {
@@ -19,6 +33,7 @@ async function main() {
       target: { type: "string", default: "short" },
       out: { type: "string" },
       concurrency: { type: "string" },
+      cuna: { type: "string" },
     },
   });
 
@@ -27,6 +42,18 @@ async function main() {
     target === "long" ? "Long" : target === "thumbnail" ? "Thumbnail" : "Short";
 
   const script = await loadScript(values.script ?? "script.json");
+
+  if (values.cuna) {
+    if (compositionId !== "Short") {
+      throw new Error(`--cuna is only supported for target=short (got ${target})`);
+    }
+    const cuna = await loadCuna(values.cuna);
+    script.cuna_promo = cuna;
+    console.log(
+      `[compose] cuña ${cuna.slug} attached (${cuna.total_seconds.toFixed(2)}s)`,
+    );
+  }
+
   console.log(`[compose] ${script.slug} → ${compositionId}`);
 
   const timer = new Timer(`compose-${script.slug}-${target}`);

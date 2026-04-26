@@ -11,6 +11,8 @@
     "render:short": "remotion render src/remotion/index.ts Short out/short.mp4",
     "render:long": "remotion render src/remotion/index.ts Long out/long.mp4",
     "render:thumbnail": "remotion still src/remotion/index.ts Thumbnail out/thumbnail.png",
+    "generate:demo-promo": "tsx src/pipeline/generate-demo-promo.ts",
+    "compose:demo-promo": "tsx src/pipeline/compose-demo-promo.ts",
     "capture:sim": "tsx src/assets/capture-simulator.ts",
     "update:video-library": "tsx src/pipeline/update-video-library.ts",
     "update:source-images-library": "tsx src/pipeline/update-source-images-library.ts",

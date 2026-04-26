@@ -1,0 +1,170 @@
+{
+  "slug": "radialcoach",
+  "title": "RadialCoach VOR/ATC trainer",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "total_seconds": 29.416,
+  "voice_duration": 22.416,
+  "source": {
+    "video": "app-demo/vor-simulation-demo1.mp4",
+    "mouse": "app-demo/vor-simulation-demo1.mouse.jsonl",
+    "width": 2750,
+    "height": 1660
+  },
+  "music": {
+    "song_id": "synthwave-goose-blade-runner-2049",
+    "voice_duck_db": -28,
+    "tail_db": -18,
+    "fade_in_ms": 600,
+    "fade_out_ms": 1200
+  },
+  "segments": [
+    {
+      "promo_start": 0,
+      "promo_end": 1.289,
+      "src_start": 0,
+      "src_end": 3,
+      "zoom": 1,
+      "focal": {
+        "x": 1375,
+        "y": 830
+      },
+      "text_style": "caption"
+    },
+    {
+      "promo_start": 1.289,
+      "promo_end": 2.508,
+      "src_start": 3,
+      "src_end": 5,
+      "zoom": 1.05,
+      "focal": "cursor",
+      "text_style": "caption"
+    },
+    {
+      "promo_start": 2.508,
+      "promo_end": 5.108,
+      "src_start": 5,
+      "src_end": 12,
+      "zoom": 1.1,
+      "focal": {
+        "x": 2460,
+        "y": 750
+      },
+      "text_style": "caption"
+    },
+    {
+      "promo_start": 5.108,
+      "promo_end": 6.339,
+      "src_start": 45,
+      "src_end": 52,
+      "zoom": 1.15,
+      "focal": "cursor",
+      "text_style": "caption",
+      "sfx": [
+        {
+          "kind": "click",
+          "at": 1.6,
+          "gain_db": -6
+        }
+      ]
+    },
+    {
+      "promo_start": 6.339,
+      "promo_end": 11.645,
+      "src_start": 54,
+      "src_end": 60,
+      "zoom": 1,
+      "focal": "cursor",
+      "text_style": "caption",
+      "sfx": [
+        {
+          "kind": "cinematic-whoosh-fast-transition-1492",
+          "at": 0,
+          "gain_db": -8
+        }
+      ]
+    },
+    {
+      "promo_start": 11.645,
+      "promo_end": 13.862,
+      "src_start": 80,
+      "src_end": 86,
+      "zoom": 1.05,
+      "focal": {
+        "x": 560,
+        "y": 530
+      },
+      "text_style": "caption"
+    },
+    {
+      "promo_start": 13.862,
+      "promo_end": 15.43,
+      "src_start": 207,
+      "src_end": 211,
+      "zoom": 1.15,
+      "focal": {
+        "x": 560,
+        "y": 640
+      },
+      "text": "LEG 1  ✓",
+      "text_style": "title",
+      "sfx": [
+        {
+          "kind": "riser",
+          "at": 0,
+          "gain_db": -10
+        }
+      ]
+    },
+    {
+      "promo_start": 15.43,
+      "promo_end": 17.206,
+      "src_start": 314,
+      "src_end": 317,
+      "zoom": 1.15,
+      "focal": {
+        "x": 1180,
+        "y": 1010
+      },
+      "text": "LEG 2  ✓",
+      "text_style": "title",
+      "sfx": [
+        {
+          "kind": "cinematic-trailer-riser-790",
+          "at": 0,
+          "gain_db": -10
+        }
+      ]
+    },
+    {
+      "promo_start": 17.206,
+      "promo_end": 22.416,
+      "src_start": 318,
+      "src_end": 327,
+      "zoom": 1,
+      "focal": {
+        "x": 1100,
+        "y": 900
+      },
+      "text_style": "caption"
+    }
+  ],
+  "outro": {
+    "promo_start": 22.416,
+    "promo_end": 29.416,
+    "logo_image": "branding/radialcoach_logo.png",
+    "headline_line1": "VOR & ATC",
+    "headline_line2": "finally make sense.",
+    "url": "radialcoach.com",
+    "footer": "free · no signup · in your browser",
+    "accent_color": "#7dd3fc",
+    "sfx": [
+      {
+        "kind": "cinematic-whoosh-fast-transition-1492",
+        "at": 0,
+        "gain_db": -8
+      }
+    ]
+  }
+}
