@@ -137,3 +137,26 @@ npm run compose:demo-promo -- --demo myproduct --crf 28 --jpeg-quality 70
 ```
 
 Lower `--crf` = better quality / bigger file. Default Remotion settings are fine for delivery; the flags above are for fast drafts.
+
+## Attaching a cuña to a topic short
+
+Pre-generate the cuña once, then tack it onto any topic short via `compose --cuna <slug>`. The cuña becomes an end-roll sequence — main video plays, then the stinger plays, in one mp4.
+
+```bash
+# 1. Build the cuña (one-time, or whenever demos/<slug>.yaml changes).
+npm run generate:demo-promo -- --demo radialcoach-cuna
+# → promos/radialcoach-cuna.json + public/voice/radialcoach-cuna.mp3
+
+# 2. Generate the topic short as usual.
+npm run generate -- --topic wake-turbulence-invisible-killer
+
+# 3. Compose with the cuña attached.
+npm run compose -- --cuna radialcoach-cuna
+# → out/<topic-slug>-short.mp4 — main + cuña concatenated
+```
+
+Notes:
+
+- `--cuna` only works with `--target short` (the default). Long and thumbnail targets reject it.
+- The cuña filename is its `slug` from `demos/<slug>.yaml`, not a path. The composer reads `promos/<slug>.json`; if missing it tells you which `generate:demo-promo` to run.
+- Re-running step 3 reuses everything — swap cuñas freely without regenerating the main short.

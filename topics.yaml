@@ -113,6 +113,20 @@ topics:
       - "After 9525, the EU and most major carriers (Lufthansa, Air France, Ryanair, easyJet, plus US carriers like Delta, United, American) made the two-person cockpit rule standard procedure"
       - "Some EU regulators briefly relaxed the rule in 2017 — most airlines kept it anyway, because the cost of being wrong is 150 lives"
 
+  - slug: wake-turbulence-invisible-killer
+    title: "The Invisible Tornado on Every Runway"
+    angle: "The 777 landed three minutes ago. You're cleared to land behind it. There's an invisible tornado spinning on the runway, and the rule that keeps you from flipping was written in blood."
+    audience: "private pilots, IFR students, aviation curious"
+    duration_seconds: 65
+    platform: short
+    key_points:
+      - "Every wing that produces lift sheds a pair of counter-rotating vortices off its tips — these are wake turbulence, and behind a heavy jet they can roll a small aircraft completely inverted before the pilot reacts"
+      - "The vortices are strongest when the generating aircraft is HEAVY, CLEAN, and SLOW — exactly the configuration of a big jet on takeoff or final approach"
+      - "Vortices sink at about 300–500 feet per minute and drift downwind, settling near the ground for up to 2–3 minutes before dissipating — that's why ATC enforces wake separation minimums (e.g. 4–6 nm behind a Heavy, 6–8 nm behind a Super like the A380)"
+      - "Pilot tactics: when landing behind a heavy, stay AT or ABOVE its glidepath and land BEYOND its touchdown point; when departing behind one, rotate BEFORE its rotation point and climb above its flight path"
+      - "Real-world cost of getting it wrong: AA587 (2001) — the first officer's aggressive rudder reversals into the wake of a 747 ahead snapped the A300's vertical stabilizer off and killed 265 people"
+      - "The 2-minute rule on intersecting and parallel ops exists because vortices can drift across runways with the wind — see and avoid is not enough, the air itself is the threat"
+
   - slug: first-solo-feels-like
     title: "What Your First Solo Actually Feels Like"
     angle: "Your instructor unbuckles, climbs out, and says 'three takeoffs and landings — I'll be on the radio.' The door closes. You realize the plane is suddenly lighter, the seat next to you is empty, and there's no one left to fix what you break."

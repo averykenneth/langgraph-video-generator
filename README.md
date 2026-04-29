@@ -67,6 +67,7 @@ All secrets live in `.claude/settings.local.json` (gitignored). Template: `.clau
 | `npm run generate -- --topic <slug> --skip-broll` | Skip b-roll entirely. Also `--skip-voice`, `--skip-thumbnail`. |
 | `npm run studio` | Opens Remotion Studio in the browser for live preview + prop tweaking. |
 | `npm run compose -- --target short\|long\|thumbnail` | Render final output via `@remotion/renderer`. |
+| `npm run compose -- --cuna <slug>` | Attach a pre-built cuña (sponsor stinger) as end-roll. See `docs/demo-promo-pipeline.md`. |
 | `npm run render:short` / `render:long` / `render:thumbnail` | Shortcut CLI renders. |
 | `npm run capture:sim -- --frequency 113.2 --slug vor-basics --scene intro` | Playwright VOR-sim screenshot. |
 | `npm run publish:youtube -- --video out/<file>.mp4` | OAuth upload, optional `--publish-at <ISO>` to schedule. |
