@@ -127,6 +127,35 @@ topics:
       - "Real-world cost of getting it wrong: AA587 (2001) — the first officer's aggressive rudder reversals into the wake of a 747 ahead snapped the A300's vertical stabilizer off and killed 265 people"
       - "The 2-minute rule on intersecting and parallel ops exists because vortices can drift across runways with the wind — see and avoid is not enough, the air itself is the threat"
 
+  - slug: aviate-navigate-communicate
+    title: "Three Pilots, One $12 Lightbulb, 101 Dead"
+    angle: "Three qualified pilots crashed a brand-new L-1011 into the Florida Everglades in 1972 — not from weather, not from mechanical failure, but because all three were fixated on a burnt-out lightbulb. Nobody was flying the airplane."
+    audience: "anyone who's ever flown, student pilots, aviation curious"
+    duration_seconds: 65
+    platform: short
+    key_points:
+      - "December 29, 1972: Eastern Air Lines Flight 401, a Lockheed L-1011 TriStar (N310EA), crashed into the Everglades on approach to Miami. 101 of 176 people on board died."
+      - "The cause wasn't weather, terrorism, or a mechanical failure — it was a $12 incandescent bulb that wouldn't light up. The crew couldn't tell if the nose gear was actually down-and-locked, or if the indicator just had a dead bulb."
+      - "All three flight-deck crew (captain, first officer, flight engineer) plus a jumpseat technician got tunnel vision on the bulb. The captain's body inadvertently bumped the yoke, disconnecting altitude hold; the autopilot quietly started a 200 fpm descent from 2,000 feet."
+      - "An altitude-alert C-chord sounded — and nobody heard it. Four minutes later the L-1011 hit the Everglades at 227 mph. The flight engineer noticed the altitude problem 7 seconds before impact."
+      - "This is task saturation: under stress, the brain narrows. You stop scanning. You stop hearing alerts. You fixate. Aviation's defense is a strict priority hierarchy — Aviate, Navigate, Communicate — in that order, every time."
+      - "AVIATE first means: fly the airplane before you troubleshoot anything. Pitch, power, attitude. NAVIGATE: know where you are. COMMUNICATE: tell ATC last, not first. EAL 401 is the textbook case that drove NASA to invent Crew Resource Management (CRM) in 1979."
+      - "The rule that survives every checkride and every type rating: if the airplane is on fire, fly it. If you're on the wrong frequency, fly it. If a bulb is burnt out, fly it. The bulb won't kill you. Forgetting to fly will."
+
+  - slug: course-heading-track
+    title: "Course vs. Heading vs. Track"
+    angle: "Your flight isn't crooked — it's the wind. The reason a plane points one way and travels another is the same reason pilots crab into a crosswind on landing."
+    audience: "anyone who's ever flown, student pilots, aviation curious"
+    duration_seconds: 60
+    platform: short
+    key_points:
+      - "Course is the line you drew on the chart from origin to destination — the path you WANT over the ground"
+      - "Heading is where the nose of the airplane is pointed — the magnetic direction you read off the compass"
+      - "Track is the actual path the airplane flies over the ground — what GPS shows on the moving map"
+      - "With zero wind, heading = course = track. Add a crosswind and the airplane drifts: to keep the track on the course, you turn the nose INTO the wind — the angle between heading and course is the Wind Correction Angle (WCA)"
+      - "This is why a plane on final approach in a crosswind looks like it's pointed off-runway — pilots call it 'crabbing' and kick it straight with rudder in the flare"
+      - "Pilots compute WCA before flight on an E6B (or in ForeFlight) using forecast winds aloft; en route, GPS-driven autopilots adjust heading continuously to hold the track on the course"
+
   - slug: first-solo-feels-like
     title: "What Your First Solo Actually Feels Like"
     angle: "Your instructor unbuckles, climbs out, and says 'three takeoffs and landings — I'll be on the radio.' The door closes. You realize the plane is suddenly lighter, the seat next to you is empty, and there's no one left to fix what you break."

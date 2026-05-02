@@ -17,17 +17,27 @@ const SYSTEM_INSTRUCTIONS = `You are a senior aviation content director writing 
 
 Respond with ONLY a single JSON object matching the schema the user describes. No markdown, no prose, no explanation outside the JSON.`;
 
-function buildUserPrompt(topic: Topic, usage?: AssetUsage): string {
+function buildUserPrompt(topic: Topic, usage?: AssetUsage, brief?: string): string {
   const assets = topic.assets
     ? `Available assets:
 ${topic.assets.simulator_frequency ? `- simulator frequency: ${topic.assets.simulator_frequency}\n` : ""}${topic.assets.chart ? `- chart: ${topic.assets.chart}\n` : ""}`
+    : "";
+
+  const briefSection = brief
+    ? `## CREATOR BRIEF (verbatim — treat as primary creative direction; topics.yaml is the structural spec, this is the voice / hook / beat plan)
+
+${brief.trim()}
+
+---
+
+`
     : "";
 
   return `${AVIATION_STYLE_GUIDE}
 
 ---
 
-## SFX LIBRARY (actual samples you have on disk — use these exact properties to place cues)
+${briefSection}## SFX LIBRARY (actual samples you have on disk — use these exact properties to place cues)
 
 ${renderSfxLibraryForPrompt()}
 
@@ -207,8 +217,12 @@ async function writeDebugLog(
   }
 }
 
-export async function generateScript(topic: Topic, usage?: AssetUsage): Promise<Script> {
-  const user = buildUserPrompt(topic, usage);
+export async function generateScript(
+  topic: Topic,
+  usage?: AssetUsage,
+  brief?: string,
+): Promise<Script> {
+  const user = buildUserPrompt(topic, usage, brief);
   const maxAttempts = 2;
   let lastError: Error | null = null;
   let lastRaw: string | null = null;

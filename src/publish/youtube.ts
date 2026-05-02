@@ -1,3 +1,4 @@
+import "../pipeline/env.js";
 import { google } from "googleapis";
 import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";

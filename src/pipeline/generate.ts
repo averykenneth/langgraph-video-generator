@@ -192,18 +192,24 @@ async function main() {
   const { values } = parseArgs({
     options: {
       topic: { type: "string", short: "t" },
+      brief: { type: "string", short: "b" },
       "skip-voice": { type: "boolean", default: false },
     },
   });
 
   if (!values.topic) {
     console.error(
-      "Usage: npm run generate -- --topic <slug> [--skip-voice]",
+      "Usage: npm run generate -- --topic <slug> [--brief <path.md>] [--skip-voice]",
     );
     process.exit(1);
   }
 
   const topic = await loadTopic(values.topic);
+  let brief: string | undefined;
+  if (values.brief) {
+    brief = await readFile(values.brief, "utf8");
+    console.log(`[pipeline] brief: ${values.brief} (${brief.length} chars)`);
+  }
   console.log(`[pipeline] ${topic.slug}: "${topic.title}" (${topic.duration_seconds}s, ${topic.platform})`);
   console.log(
     `[pipeline] libraries: ${VIDEO_LIBRARY.length} videos, ${SOURCE_IMAGE_LIBRARY.length} source images`,
@@ -218,7 +224,7 @@ async function main() {
     `[pipeline] asset-usage: ${trackedVideos} videos / ${trackedImages} images previously used`,
   );
 
-  const rawScript = await timer.time("claude_script_generation", () => generateScript(topic, usage));
+  const rawScript = await timer.time("claude_script_generation", () => generateScript(topic, usage, brief));
   const { script, errors } = resolveLocalReferences(rawScript);
   if (errors.length > 0) {
     console.error(`[pipeline] script references ${errors.length} unknown local asset(s):`);

@@ -63,6 +63,8 @@ topics.yaml
 ```bash
 npm install
 npx tsx src/pipeline/generate.ts --topic vor-basics     # run full pipeline
+npx tsx src/pipeline/generate.ts --topic vor-basics \
+  --brief docs/video-scripts/vor-basics.md              # + creator brief (hook/beats/hashtags)
 npx remotion studio                                     # human review in browser
 npx remotion render --props=script.json Short out.mp4   # final render
 npx tsx src/publish/youtube.ts --video out.mp4          # upload

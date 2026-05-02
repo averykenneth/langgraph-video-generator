@@ -50,8 +50,8 @@ topics.yaml
   - If both are set, `GEMINI_API_KEY` wins.
 - Claude Code CLI (`claude`) on PATH — script generation shells out to your local Claude Code install, reusing your Claude.ai subscription login. No Anthropic API key required; counts against your subscription usage.
 - Pexels API key (free — [pexels.com/api](https://www.pexels.com/api/))
-- YouTube OAuth client + refresh token
-- TikTok Content Posting API access token
+- YouTube OAuth client + refresh token — see [`docs/publishing-setup.md`](docs/publishing-setup.md)
+- TikTok Content Posting API access token — see [`docs/publishing-setup.md`](docs/publishing-setup.md)
 - `ffmpeg` on PATH (Remotion renderer)
 
 All secrets live in `.claude/settings.local.json` (gitignored). Template: `.claude/settings.local.json.example`. See `CLAUDE.md` for the full env var list and pipeline architecture.
@@ -65,6 +65,7 @@ All secrets live in `.claude/settings.local.json` (gitignored). Template: `.clau
 | `npm run generate -- --topic <slug> --ai-only` | Skip stock search. Go straight to Veo 3.1 + nano-banana. |
 | `npm run generate -- --topic <slug> --standard` | Uses Veo 3.1 **Standard** (4× the Fast cost) — save for hero videos. |
 | `npm run generate -- --topic <slug> --skip-broll` | Skip b-roll entirely. Also `--skip-voice`, `--skip-thumbnail`. |
+| `npm run generate -- --topic <slug> --brief docs/video-scripts/<file>.md` | Pass a markdown brief (hook, beat-by-beat narration, hashtags) to the script generator as primary creative direction. `topics.yaml` stays the structural spec. |
 | `npm run studio` | Opens Remotion Studio in the browser for live preview + prop tweaking. |
 | `npm run compose -- --target short\|long\|thumbnail` | Render final output via `@remotion/renderer`. |
 | `npm run compose -- --cuna <slug>` | Attach a pre-built cuña (sponsor stinger) as end-roll. See `docs/demo-promo-pipeline.md`. |
@@ -72,6 +73,7 @@ All secrets live in `.claude/settings.local.json` (gitignored). Template: `.clau
 | `npm run capture:sim -- --frequency 113.2 --slug vor-basics --scene intro` | Playwright VOR-sim screenshot. |
 | `npm run publish:youtube -- --video out/<file>.mp4` | OAuth upload, optional `--publish-at <ISO>` to schedule. |
 | `npm run publish:tiktok -- --video out/<file>.mp4` | Content Posting API upload. |
+| `npm run auth:youtube` / `auth:tiktok` | One-time OAuth helpers — print the refresh / access tokens to paste into `.claude/settings.local.json`. See [`docs/publishing-setup.md`](docs/publishing-setup.md). |
 | `npm run typecheck` | `tsc --noEmit`. |
 
 ## Adding a topic

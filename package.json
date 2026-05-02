@@ -20,6 +20,8 @@
     "fetch:pexels": "tsx src/pipeline/fetch-pexels.ts",
     "publish:youtube": "tsx src/publish/youtube.ts",
     "publish:tiktok": "tsx src/publish/tiktok.ts",
+    "auth:youtube": "tsx scripts/youtube-oauth.ts",
+    "auth:tiktok": "tsx scripts/tiktok-oauth.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

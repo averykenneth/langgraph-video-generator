@@ -1,10 +1,12 @@
+import "../pipeline/env.js";
 import { createReadStream, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import { ScriptSchema, type Script } from "../pipeline/types.js";
 
-const TIKTOK_API = "https://open.tiktokapis.com/v2/post/publish/video/init/";
-const CHUNK_SIZE = 10 * 1024 * 1024;
+const INIT_URL = "https://open.tiktokapis.com/v2/post/publish/video/init/";
+const STATUS_URL = "https://open.tiktokapis.com/v2/post/publish/status/fetch/";
+const MAX_SINGLE_CHUNK = 64 * 1024 * 1024;
 
 function loadEnv(name: string): string {
   const v = process.env[name];
@@ -17,11 +19,17 @@ type InitResponse = {
   error: { code: string; message: string };
 };
 
+type StatusResponse = {
+  data: { status: string; publicly_available_post_id?: string[]; fail_reason?: string };
+  error: { code: string; message: string };
+};
+
 export async function uploadToTikTok(opts: {
   videoPath: string;
   script: Script;
   privacy?: "PUBLIC_TO_EVERYONE" | "MUTUAL_FOLLOW_FRIENDS" | "SELF_ONLY";
-}): Promise<string> {
+  pollStatus?: boolean;
+}): Promise<{ publishId: string; status?: string }> {
   const accessToken = loadEnv("TIKTOK_ACCESS_TOKEN");
 
   const { caption, hashtags } = opts.script.tiktok;
@@ -31,8 +39,14 @@ export async function uploadToTikTok(opts: {
     .slice(0, 2200);
 
   const videoSize = statSync(opts.videoPath).size;
+  if (videoSize > MAX_SINGLE_CHUNK) {
+    throw new Error(
+      `TikTok single-chunk upload caps at 64MB; ${opts.videoPath} is ${videoSize} bytes. ` +
+        `Split into chunks or compress before publishing.`,
+    );
+  }
 
-  const initResp = await fetch(TIKTOK_API, {
+  const initResp = await fetch(INIT_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -50,8 +64,8 @@ export async function uploadToTikTok(opts: {
       source_info: {
         source: "FILE_UPLOAD",
         video_size: videoSize,
-        chunk_size: Math.min(CHUNK_SIZE, videoSize),
-        total_chunk_count: Math.max(1, Math.ceil(videoSize / CHUNK_SIZE)),
+        chunk_size: videoSize,
+        total_chunk_count: 1,
       },
     }),
   });
@@ -76,10 +90,32 @@ export async function uploadToTikTok(opts: {
   } as RequestInit & { duplex: "half" });
 
   if (!putResp.ok) {
-    throw new Error(`TikTok chunk upload failed: ${putResp.status} ${await putResp.text()}`);
+    throw new Error(`TikTok upload PUT failed: ${putResp.status} ${await putResp.text()}`);
   }
 
-  return init.data.publish_id;
+  if (!opts.pollStatus) return { publishId: init.data.publish_id };
+
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const statusResp = await fetch(STATUS_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json; charset=UTF-8",
+      },
+      body: JSON.stringify({ publish_id: init.data.publish_id }),
+    });
+    if (!statusResp.ok) continue;
+    const s = (await statusResp.json()) as StatusResponse;
+    const status = s.data?.status;
+    if (status === "PUBLISH_COMPLETE" || status === "SEND_TO_USER_INBOX") {
+      return { publishId: init.data.publish_id, status };
+    }
+    if (status === "FAILED") {
+      throw new Error(`TikTok publish failed: ${s.data.fail_reason ?? "unknown"}`);
+    }
+  }
+  return { publishId: init.data.publish_id, status: "TIMEOUT" };
 }
 
 async function cli() {
@@ -88,17 +124,19 @@ async function cli() {
       video: { type: "string", default: "out/short.mp4" },
       script: { type: "string", default: "script.json" },
       privacy: { type: "string", default: "SELF_ONLY" },
+      "poll-status": { type: "boolean", default: false },
     },
   });
   const script = ScriptSchema.parse(
     JSON.parse(await readFile(values.script ?? "script.json", "utf8")),
   );
-  const publishId = await uploadToTikTok({
+  const result = await uploadToTikTok({
     videoPath: values.video ?? "out/short.mp4",
     script,
     privacy: values.privacy as "PUBLIC_TO_EVERYONE" | "MUTUAL_FOLLOW_FRIENDS" | "SELF_ONLY",
+    pollStatus: values["poll-status"],
   });
-  console.log(`publish_id=${publishId}`);
+  console.log(`publish_id=${result.publishId}${result.status ? ` status=${result.status}` : ""}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
