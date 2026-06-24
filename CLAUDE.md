@@ -2,29 +2,20 @@
 
 Code-first short-form video pipeline for YouTube Shorts and TikTok. Focus: aviation / flight-training content. Claude Code is the orchestrator; the entire pipeline is TypeScript so any video is reproducible from git.
 
-## Pipeline (local-library-first)
+## Pipeline (LangGraph agent → local-library-first)
 
 ```
 topics.yaml
-  → OpenAI / Anthropic        (script.json — every b-roll scene and still picks an id from
-                               videos.json / source_images.json; script prompt is seeded with
-                               the full local library catalogs so the model matches narration
-                               to the best-fitting asset)
-      │
-      ├─ validate: every local_video.id resolves in public/videos/videos.json
-      │            every local_image.id resolves in public/source_images/source_images.json
-      │            thumbnail_image_id resolves too — hard-fail on any miss
-      │
-  → AWS Polly / Google TTS    (voice.mp3 + speech_marks.json for caption timing)
-  → Playwright + SVG/Jeppesen (simulator.png, charts.png — the real moat)
-  → Remotion compose          (reads script.json; local_video → OffthreadVideo on the library
-                               file; local_image → <Img> on the library file; component /
-                               simulator / chart rendered by React)
-  → Remotion Studio           (human review, tweak component props, re-render)
-  → YouTube Data API v3 + TikTok Content Posting API (publish + schedule)
+  → LangGraph agent (src/pipeline/agent/)
+      load_topic → analyze_coverage ⇄ fetch_assets (Pexels, pluggable)
+                 → generate_script (OpenAI; full library + usage in prompt)
+                 → synthesize_voice (ElevenLabs + speech marks)
+                 → finalize (asset-usage.json bumped, music suggestions printed)
+      Streams ChatGPT-style status events to stdout via "custom" stream mode.
+  → Remotion compose / studio / publish (unchanged; see compose.ts and publish/)
 ```
 
-**Pexels download and Veo / nano-banana generation paths are OFF by default.** The script generator only picks from the local libraries (or emits `component` / `simulator` / `chart` when nothing fits). To grow the pool, drop new files and run `/update-video-library` or `/update-source-images-library`.
+The agent decides whether the local libraries have enough non-overused coverage for the topic before scripting. If not, it asks gpt-5-mini for 1-3 search terms and pulls them from Pexels (capped at `AGENT_MAX_FETCH_ATTEMPTS=2`). Adding sources = one file under `src/pipeline/agent/sources/` + one line in `registry.ts`. See `docs/agentic-pipeline.md`.
 
 ## Stack
 

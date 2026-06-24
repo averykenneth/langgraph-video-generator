@@ -156,6 +156,22 @@ topics:
       - "This is why a plane on final approach in a crosswind looks like it's pointed off-runway — pilots call it 'crabbing' and kick it straight with rudder in the flare"
       - "Pilots compute WCA before flight on an E6B (or in ForeFlight) using forecast winds aloft; en route, GPS-driven autopilots adjust heading continuously to hold the track on the course"
 
+  - slug: yeager-sound-barrier
+    title: "The Day a Man Broke Physics"
+    angle: "October 14, 1947. Engineers said the air itself would tear the airplane apart at Mach 1 — pilots had already died trying. Chuck Yeager flew it anyway, with two broken ribs he'd hidden from the flight surgeon and a sawed-off broom handle he used to lock the canopy because he couldn't lift his arm."
+    audience: "anyone who's ever flown, aviation enthusiasts, history fans"
+    duration_seconds: 60
+    platform: short
+    key_points:
+      - "Until October 14, 1947, the sound barrier was treated as a physical wall — wind tunnels showed shockwaves that ripped wings off, pilots had been killed in transonic dives, and serious engineers believed Mach 1 might simply be unflyable"
+      - "Two days before the flight, Captain Chuck Yeager fell off a horse and broke two ribs. He hid the injury from the Air Force flight surgeon — if he'd reported it, the slot would have gone to the next pilot in line and history would belong to someone else"
+      - "The Bell X-1 was rocket-powered, bright orange, and shaped like a .50 caliber bullet — the only shape engineers KNEW stayed stable above the speed of sound. Yeager named it 'Glamorous Glennis' after his wife"
+      - "The X-1 didn't take off from a runway. It was carried up tucked under the belly of a modified B-29 and dropped at 20,000 feet over the Mojave Desert — at which point Yeager lit four rocket chambers and accelerated straight up into the unknown"
+      - "Because of his broken ribs, Yeager couldn't lift his right arm enough to lock the X-1's side-hinged canopy. The night before, his friend Jack Ridley sawed off a 10-inch piece of broom handle to give him leverage — that broom handle is in the Smithsonian today"
+      - "At 43,000 feet the Mach needle in the cockpit jumped past 1.0 and the controls suddenly got smooth. On the ground, observers heard the world's first man-made sonic boom and assumed the X-1 had exploded"
+      - "Mach 1.06. Roughly 700 mph. Every jet airliner you've ever flown on, the SR-71, the Space Shuttle, and the moon landings all trace back to what one Air Force captain proved possible in 14 minutes that morning over a dry lake bed"
+      - "Follow for more aviation firsts — the ones written in flight test reports nobody outside Edwards has ever read"
+
   - slug: first-solo-feels-like
     title: "What Your First Solo Actually Feels Like"
     angle: "Your instructor unbuckles, climbs out, and says 'three takeoffs and landings — I'll be on the radio.' The door closes. You realize the plane is suddenly lighter, the seat next to you is empty, and there's no one left to fix what you break."

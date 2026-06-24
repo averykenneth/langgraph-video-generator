@@ -104,7 +104,7 @@ Required JSON schema (emit EXACTLY these fields, no extras):
 {
   "slug": "string — echo topic.slug",
   "title": "string — <= 60 chars, final on-screen title",
-  "hook": "string — first 1-2 sentences of narration, lands in first 3 seconds",
+  "hook": "string — the contrarian/stakes opener that lands in the first 3 seconds; equals scenes[0].narration verbatim",
   "scenes": [
     {
       "id": "kebab-case-id",
@@ -148,6 +148,9 @@ Hard constraints:
 - full_narration MUST equal the scene narrations joined by single spaces (exactly).
 - music_suggestions MUST have exactly 3 entries, meaningfully different.
 - music.song_id MUST exactly match an id from the MUSIC LIBRARY above (not a music_suggestions query).
+- HOOK: scenes[0] MUST be the hook (0-3s contrarian/stakes opener) and MUST include a "boom" or "flash" SFX, emphasis_words, and a text_overlay with style "title".
+- CTA: scenes[last] MUST contain an explicit call-to-action verb (comment / follow / subscribe / save / share / watch-next) inside its narration AND a text_overlay with style "title" reinforcing the takeaway or the CTA verb. Banned closers: "thanks for watching", "hope this helped", "see you next time".
+- The hook → retention → CTA arc MUST be visible in the scene order; do not pad the final scene with new teaching content.
 
 Emit a single JSON object only.`;
 }
@@ -157,10 +160,25 @@ type ChatResponse = {
   error?: { message?: string };
 };
 
-async function callOpenAI(system: string, user: string): Promise<string> {
+export async function callOpenAI(
+  system: string,
+  user: string,
+  opts: { model?: string; responseFormat?: "json_object" | "text" } = {},
+): Promise<string> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error("OPENAI_API_KEY is not set.");
+  }
+  const model = opts.model ?? MODEL;
+  const body: Record<string, unknown> = {
+    model,
+    messages: [
+      { role: "system", content: system },
+      { role: "user", content: user },
+    ],
+  };
+  if ((opts.responseFormat ?? "json_object") === "json_object") {
+    body.response_format = { type: "json_object" };
   }
   const res = await fetch(`${API_BASE}/chat/completions`, {
     method: "POST",
@@ -168,18 +186,11 @@ async function callOpenAI(system: string, user: string): Promise<string> {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [
-        { role: "system", content: system },
-        { role: "user", content: user },
-      ],
-      response_format: { type: "json_object" },
-    }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`OpenAI ${res.status}: ${body.slice(0, 800)}`);
+    const errBody = await res.text().catch(() => "");
+    throw new Error(`OpenAI ${res.status}: ${errBody.slice(0, 800)}`);
   }
   const payload = (await res.json()) as ChatResponse;
   const content = payload.choices?.[0]?.message?.content;
@@ -187,6 +198,29 @@ async function callOpenAI(system: string, user: string): Promise<string> {
     throw new Error(`OpenAI returned no content: ${JSON.stringify(payload).slice(0, 300)}`);
   }
   return content;
+}
+
+// JSON-only convenience: calls the model, parses, validates against a Zod
+// schema. One retry on schema mismatch. Used by the agent reasoning nodes.
+export async function callOpenAIJson<T>(
+  system: string,
+  user: string,
+  schema: { parse(input: unknown): T },
+  opts: { model?: string; maxAttempts?: number } = {},
+): Promise<T> {
+  const maxAttempts = opts.maxAttempts ?? 2;
+  let lastErr: Error | null = null;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const raw = await callOpenAI(system, user, { model: opts.model });
+      return schema.parse(JSON.parse(raw));
+    } catch (err) {
+      lastErr = err as Error;
+    }
+  }
+  throw new Error(
+    `callOpenAIJson failed after ${maxAttempts} attempts: ${lastErr?.message}`,
+  );
 }
 
 async function writeDebugLog(

@@ -8,15 +8,24 @@ import { parseArgs } from "node:util";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const API_KEY = process.env.PEXELS_API_KEY;
 const VIDEO_SEARCH = "https://api.pexels.com/videos/search";
 const PHOTO_SEARCH = "https://api.pexels.com/v1/search";
 const VIDEOS_DIR = resolve("public/videos");
 const IMAGES_DIR = resolve("public/source_images");
 const VIDEOS_LIBRARY = join(VIDEOS_DIR, "videos.json");
 
-type Orientation = "portrait" | "landscape";
+export type Orientation = "portrait" | "landscape";
 type FetchType = "video" | "image" | "both";
+
+function pexelsKey(): string {
+  const k = process.env.PEXELS_API_KEY;
+  if (!k) {
+    throw new Error(
+      "PEXELS_API_KEY is not set. Add it to .claude/settings.local.json.",
+    );
+  }
+  return k;
+}
 
 type VideoFile = {
   quality: string;
@@ -75,24 +84,25 @@ function bestVideoFile(video: PexelsVideo, orientation: Orientation): VideoFile 
   );
 }
 
-async function fetchVideos(opts: {
+export async function fetchVideos(opts: {
   query: string;
   count: number;
   orientation: Orientation;
-  existing: Set<number>;
-}): Promise<number> {
+  existing?: Set<number>;
+}): Promise<{ downloaded: number; ids: number[] }> {
+  const existing = opts.existing ?? (await readVideoLibraryIds());
   const url = new URL(VIDEO_SEARCH);
   url.searchParams.set("query", opts.query);
   url.searchParams.set("orientation", opts.orientation);
   url.searchParams.set("per_page", String(Math.max(opts.count * 2, 15)));
   url.searchParams.set("size", "medium");
 
-  const resp = await fetch(url, { headers: { Authorization: API_KEY! } });
+  const resp = await fetch(url, { headers: { Authorization: pexelsKey() } });
   if (!resp.ok) {
     console.error(
       `[fetch-pexels] video search ${resp.status}: ${(await resp.text()).slice(0, 300)}`,
     );
-    return 0;
+    return { downloaded: 0, ids: [] as number[] };
   }
   const data = (await resp.json()) as { videos?: PexelsVideo[] };
   const candidates = data.videos ?? [];
@@ -100,10 +110,12 @@ async function fetchVideos(opts: {
     `[fetch-pexels] videos: ${candidates.length} candidates for "${opts.query}" (${opts.orientation})`,
   );
 
+  await mkdir(VIDEOS_DIR, { recursive: true });
   let downloaded = 0;
+  const ids: number[] = [];
   for (const v of candidates) {
     if (downloaded >= opts.count) break;
-    if (opts.existing.has(v.id)) {
+    if (existing.has(v.id)) {
       console.log(`  - skip ${v.id} (already in videos.json)`);
       continue;
     }
@@ -123,30 +135,31 @@ async function fetchVideos(opts: {
       );
       await download(file.link, outPath);
       downloaded++;
+      ids.push(v.id);
     } catch (err) {
       console.warn(`  ! ${v.id}: ${(err as Error).message}`);
     }
   }
-  return downloaded;
+  return { downloaded, ids };
 }
 
-async function fetchImages(opts: {
+export async function fetchImages(opts: {
   query: string;
   count: number;
   orientation: Orientation;
-}): Promise<number> {
+}): Promise<{ downloaded: number; ids: number[] }> {
   const url = new URL(PHOTO_SEARCH);
   url.searchParams.set("query", opts.query);
   url.searchParams.set("orientation", opts.orientation);
   url.searchParams.set("per_page", String(Math.max(opts.count * 2, 15)));
   url.searchParams.set("size", "large");
 
-  const resp = await fetch(url, { headers: { Authorization: API_KEY! } });
+  const resp = await fetch(url, { headers: { Authorization: pexelsKey() } });
   if (!resp.ok) {
     console.error(
       `[fetch-pexels] photo search ${resp.status}: ${(await resp.text()).slice(0, 300)}`,
     );
-    return 0;
+    return { downloaded: 0, ids: [] as number[] };
   }
   const data = (await resp.json()) as { photos?: PexelsPhoto[] };
   const candidates = data.photos ?? [];
@@ -154,7 +167,9 @@ async function fetchImages(opts: {
     `[fetch-pexels] images: ${candidates.length} candidates for "${opts.query}" (${opts.orientation})`,
   );
 
+  await mkdir(IMAGES_DIR, { recursive: true });
   let downloaded = 0;
+  const ids: number[] = [];
   for (const p of candidates) {
     if (downloaded >= opts.count) break;
     const outPath = join(IMAGES_DIR, `pexels-${p.id}.jpg`);
@@ -166,11 +181,17 @@ async function fetchImages(opts: {
       console.log(`  + ${p.id}`);
       await download(p.src.large2x ?? p.src.large ?? p.src.original, outPath);
       downloaded++;
+      ids.push(p.id);
     } catch (err) {
       console.warn(`  ! ${p.id}: ${(err as Error).message}`);
     }
   }
-  return downloaded;
+  return { downloaded, ids };
+}
+
+export async function catalogNewAssets(kinds: { videos: boolean; images: boolean }): Promise<void> {
+  if (kinds.videos) await runNpmScript("update:video-library");
+  if (kinds.images) await runNpmScript("update:source-images-library");
 }
 
 function runNpmScript(script: string): Promise<void> {
@@ -185,7 +206,7 @@ function runNpmScript(script: string): Promise<void> {
 }
 
 async function main() {
-  if (!API_KEY) {
+  if (!process.env.PEXELS_API_KEY) {
     console.error(
       "PEXELS_API_KEY is not set. Add it to .claude/settings.local.json (paste-only; do not edit programmatically).",
     );
@@ -225,21 +246,23 @@ async function main() {
 
   if (type === "video" || type === "both") {
     const existing = await readVideoLibraryIds();
-    vCount = await fetchVideos({
+    const r = await fetchVideos({
       query: values.query,
       count,
       orientation: orientArg ?? "portrait",
       existing,
     });
+    vCount = r.downloaded;
     console.log(`[fetch-pexels] videos: downloaded ${vCount}`);
   }
 
   if (type === "image" || type === "both") {
-    iCount = await fetchImages({
+    const r = await fetchImages({
       query: values.query,
       count,
       orientation: orientArg ?? "landscape",
     });
+    iCount = r.downloaded;
     console.log(`[fetch-pexels] images: downloaded ${iCount}`);
   }
 
@@ -267,7 +290,14 @@ async function main() {
   console.log(`\n[fetch-pexels] done. Library is updated; rerun generate to pick up the new assets.`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+const isEntrypoint =
+  typeof process !== "undefined" &&
+  process.argv[1] !== undefined &&
+  import.meta.url === `file://${process.argv[1]}`;
+
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

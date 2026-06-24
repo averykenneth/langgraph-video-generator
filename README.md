@@ -18,27 +18,35 @@ npm run publish:youtube -- --video out/vor-basics-short.mp4
 
 > **Why `--` ?** npm forwards flags to the script only when separated by `--`. Without it, `--topic` is eaten by npm itself.
 
-## Pipeline
+## Pipeline (LangGraph agent)
+
+`npm run generate` runs a LangGraph state machine. Each node streams a ChatGPT-style status line as it works:
 
 ```
 topics.yaml
-  → Anthropic API            (script.json: scenes, search_queries, cinematic prompts, metadata)
-  → AWS Polly                (voice.mp3 + speech_marks.json, Generative engine)   ┐
-  → Pexels stock video       (broll/*.mp4 — tried FIRST)                          │
-      ↓ miss                                                                      ├─ parallel
-      Vertex AI Veo 3.1      (AI-generated ambience as fallback)                  │
-  → Pexels stock photo       (thumbnails/*-bg.png — tried FIRST)                  │
-      ↓ miss                                                                      │
-      nano-banana            (Gemini 2.5 Flash Image via Vertex AI — fallback)    ┘
-  → Playwright + SVG/charts  (simulator.png, chart.png — technical accuracy)
-  → Remotion                 (Short 9:16, Long 16:9, Thumbnail 1280×720)
-  → Remotion Studio          (human review — 3–5 min)
-  → YouTube / TikTok APIs    (publish + schedule)
-  → Music: added MANUALLY by you in each platform's editor after upload.
-           The pipeline prints 3 Claude-picked suggestions at the end of each run.
+  → load_topic        (read topic, load asset-usage counts)
+  → analyze_coverage  (gpt-5-mini decides: is the local library enough?)
+       ↓ gap
+     fetch_assets     (Pexels — pluggable, see docs/agentic-pipeline.md)
+       ↑ recheck (capped at AGENT_MAX_FETCH_ATTEMPTS=2)
+  → generate_script   (gpt-5 picks ids from the local library + writes scenes)
+  → synthesize_voice  (ElevenLabs → mp3 + speech marks; --skip-voice to skip)
+  → finalize          (script.json + asset-usage.json updated, music suggestions printed)
 ```
 
-**Sourcing policy:** every b-roll scene and thumbnail tries **Pexels stock** before any AI call. Free footage wins when available — it's often more realistic than AI, costs nothing, and the script includes both plain keywords (for stock) and a cinematic prompt (for the fallback). Override with `--stock-only` or `--ai-only` flags.
+Sample run:
+
+```
+◇ load_topic        "Crosswind Landing" (60s short) — library: 47 videos, 23 images
+✨ analyze_coverage  14 unused videos but no ATC ground footage — fetching 2 queries.
+◇ fetch_assets      pexels → "atc ground tower": 3 videos, 1 images
+✨ analyze_coverage  Coverage is sufficient. Proceeding to script.
+◇ generate_script   9 scenes, 142 words — visuals: local_video:6, local_image:2, simulator:1
+◇ synthesize_voice  voice 47.8s; scenes retimed to speech marks
+◇ finalize          script.json + asset-usage.json updated.
+```
+
+Full details + how to add a new asset source: [`docs/agentic-pipeline.md`](docs/agentic-pipeline.md). Print the graph: `npm run agent:visualize`.
 
 ## Requirements
 
@@ -60,12 +68,11 @@ All secrets live in `.claude/settings.local.json` (gitignored). Template: `.clau
 
 | Command | What it does |
 |---|---|
-| `npm run generate -- --topic <slug>` | Runs the full pipeline. Stock-first, AI fallback. Writes `script.json` + `public/`. |
-| `npm run generate -- --topic <slug> --stock-only` | Only use Pexels. Skip the AI fallback entirely (scenes that miss get no footage). |
-| `npm run generate -- --topic <slug> --ai-only` | Skip stock search. Go straight to Veo 3.1 + nano-banana. |
-| `npm run generate -- --topic <slug> --standard` | Uses Veo 3.1 **Standard** (4× the Fast cost) — save for hero videos. |
-| `npm run generate -- --topic <slug> --skip-broll` | Skip b-roll entirely. Also `--skip-voice`, `--skip-thumbnail`. |
-| `npm run generate -- --topic <slug> --brief docs/video-scripts/<file>.md` | Pass a markdown brief (hook, beat-by-beat narration, hashtags) to the script generator as primary creative direction. `topics.yaml` stays the structural spec. |
+| `npm run generate -- --topic <slug>` | Runs the agentic pipeline: checks coverage, fetches missing Pexels assets, scripts, synthesizes voice. |
+| `npm run generate -- --topic <slug> --skip-voice` | Skip ElevenLabs synthesis. Useful when iterating on the script only. |
+| `npm run generate -- --topic <slug> --brief docs/video-scripts/<file>.md` | Pass a markdown brief (hook, beats, hashtags) as primary creative direction. `topics.yaml` stays the structural spec. |
+| `npm run agent:visualize` | Print the LangGraph topology as Mermaid (paste into mermaid.live). |
+| `npm run fetch:pexels -- --query "<search>" [--type video\|image\|both] [--count 5]` | Manually fetch assets outside the agent loop. The agent calls the same underlying functions. |
 | `npm run studio` | Opens Remotion Studio in the browser for live preview + prop tweaking. |
 | `npm run compose -- --target short\|long\|thumbnail` | Render final output via `@remotion/renderer`. |
 | `npm run compose -- --cuna <slug>` | Attach a pre-built cuña (sponsor stinger) as end-roll. See `docs/demo-promo-pipeline.md`. |
@@ -121,6 +128,12 @@ out/            rendered MP4s (gitignored)
 - **JSON in, MP4 out.** To change a video, edit `script.json` and re-render. Never drag clips.
 - **Cost discipline.** Pexels is free — use it. Veo Fast for drafts when stock misses ($0.15/sec), Standard only for hero shots ($0.40/sec). Expect many videos to cost near-zero in footage if topics match stock well.
 - **Checkride-grade accuracy.** No made-up VOR frequencies, approach minimums, or procedures. The script generator is prompted aggressively on this; verify on review.
+
+## Why TypeScript and not Python?
+
+Remotion is the center of gravity, and it's React/TS. A Python orchestrator would shell out to Node for the render, marshal `script.json` across a process boundary, and lose type-checking on the one artifact that actually matters. Playwright is the same story — first-class in TS.
+
+Python would win on the AI/ML SDKs (Polly, Veo, nano-banana, Gemini), but those are thin HTTP wrappers in `src/providers/` — no ML training, just API calls. Not worth splitting the stack.
 
 ## Troubleshooting
 

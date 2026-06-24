@@ -89,6 +89,25 @@ export function incrementUsageForScript(usage: AssetUsage, script: Script): Asse
   return usage;
 }
 
+// Sort library ids into unused / light (1-2 uses) / overused (>=3) buckets.
+// Thresholds match formatUsageHint below so the agent and the prompt agree.
+export function bucketizeUsage(
+  usage: AssetUsage,
+  kind: AssetKind,
+  libraryIds: readonly string[],
+): { unused: string[]; light: string[]; overused: string[] } {
+  const unused: string[] = [];
+  const light: string[] = [];
+  const overused: string[] = [];
+  for (const id of libraryIds) {
+    const count = usage[kind][id]?.count ?? 0;
+    if (count === 0) unused.push(id);
+    else if (count <= 2) light.push(id);
+    else overused.push(id);
+  }
+  return { unused, light, overused };
+}
+
 export function formatUsageHint(entry: AssetUsageEntry | undefined): string {
   if (!entry || entry.count === 0) {
     return "Used: 0 times — UNUSED, PREFER THIS";

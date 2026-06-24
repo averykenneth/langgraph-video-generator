@@ -6,7 +6,6 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import { TopicSchema, type Script, type SpeechMark, type Topic } from "./types.js";
 import { Timer } from "./timing.js";
-import { generateScript } from "../providers/openai.js";
 import { synthesize } from "../providers/elevenlabs.js";
 import { findVideoById, VIDEO_LIBRARY } from "./video-library.js";
 import {
@@ -15,17 +14,14 @@ import {
   SOURCE_IMAGE_LIBRARY,
 } from "./source-image-library.js";
 import { findSongById, SONGS_LIBRARY } from "./songs-library.js";
-import {
-  incrementUsageForScript,
-  loadAssetUsage,
-  saveAssetUsage,
-} from "./asset-usage.js";
+import { buildGenerateGraph } from "./agent/graph.js";
+import { renderToConsole } from "./agent/streaming.js";
 
 const TopicsFileSchema = z.object({ topics: z.array(TopicSchema) });
 
 const PUBLIC_DIR = process.env.REMOTION_PUBLIC_DIR ?? "public";
 
-async function loadTopic(slug: string): Promise<Topic> {
+export async function loadTopic(slug: string): Promise<Topic> {
   const raw = await readFile("topics.yaml", "utf8");
   const parsed = TopicsFileSchema.parse(parseYaml(raw));
   const topic = parsed.topics.find((t) => t.slug === slug);
@@ -37,7 +33,7 @@ async function loadTopic(slug: string): Promise<Topic> {
   return topic;
 }
 
-function resolveLocalReferences(script: Script): { script: Script; errors: string[] } {
+export function resolveLocalReferences(script: Script): { script: Script; errors: string[] } {
   const errors: string[] = [];
   const scenes = script.scenes.map((scene) => {
     if (scene.visual.kind === "local_video") {
@@ -100,11 +96,11 @@ function resolveLocalReferences(script: Script): { script: Script; errors: strin
   };
 }
 
-async function persistScript(script: Script): Promise<void> {
+export async function persistScript(script: Script): Promise<void> {
   await writeFile("script.json", JSON.stringify(script, null, 2));
 }
 
-function printMusicSuggestions(script: Script): void {
+export function printMusicSuggestions(script: Script): void {
   console.log("");
   console.log("Music suggestions — add manually in TikTok sounds / YouTube Studio Creator Music:");
   script.music_suggestions.forEach((m, i) => {
@@ -115,7 +111,7 @@ function printMusicSuggestions(script: Script): void {
   console.log("");
 }
 
-async function generateVoice(
+export async function generateVoice(
   script: Script,
   timer: Timer,
 ): Promise<{ marks: SpeechMark[]; durationSeconds: number }> {
@@ -173,7 +169,7 @@ export function retimeScenesToSpeechMarks(
   return { ...script, scenes: retimed };
 }
 
-function reportLocalAssetUsage(script: Script): void {
+export function reportLocalAssetUsage(script: Script): void {
   const counts = new Map<string, number>();
   for (const scene of script.scenes) {
     const k = scene.visual.kind;
@@ -204,72 +200,22 @@ async function main() {
     process.exit(1);
   }
 
-  const topic = await loadTopic(values.topic);
   let brief: string | undefined;
   if (values.brief) {
     brief = await readFile(values.brief, "utf8");
-    console.log(`[pipeline] brief: ${values.brief} (${brief.length} chars)`);
   }
-  console.log(`[pipeline] ${topic.slug}: "${topic.title}" (${topic.duration_seconds}s, ${topic.platform})`);
-  console.log(
-    `[pipeline] libraries: ${VIDEO_LIBRARY.length} videos, ${SOURCE_IMAGE_LIBRARY.length} source images`,
+
+  const graph = buildGenerateGraph();
+  const stream = await graph.stream(
+    {
+      topicSlug: values.topic,
+      brief,
+      skipVoice: Boolean(values["skip-voice"]),
+    },
+    { streamMode: ["custom", "updates"] },
   );
 
-  const timer = new Timer(`generate-${topic.slug}`);
-
-  const usage = loadAssetUsage();
-  const trackedVideos = Object.keys(usage.videos).length;
-  const trackedImages = Object.keys(usage.images).length;
-  console.log(
-    `[pipeline] asset-usage: ${trackedVideos} videos / ${trackedImages} images previously used`,
-  );
-
-  const rawScript = await timer.time("claude_script_generation", () => generateScript(topic, usage, brief));
-  const { script, errors } = resolveLocalReferences(rawScript);
-  if (errors.length > 0) {
-    console.error(`[pipeline] script references ${errors.length} unknown local asset(s):`);
-    for (const e of errors) console.error(`  - ${e}`);
-    console.error(
-      `[pipeline] aborting. Either add the missing assets (/update-video-library, /update-source-images-library) and rerun, or regenerate the script.`,
-    );
-    process.exit(1);
-  }
-
-  await timer.time("persist_script_json", () => persistScript(script));
-  console.log(`[pipeline] script: ${script.scenes.length} scenes, ${script.full_narration.split(/\s+/).length} words`);
-  reportLocalAssetUsage(script);
-
-  if (script.music) {
-    const song = findSongById(script.music.song_id);
-    const gain = script.music.gain_db ?? song?.default_gain_db ?? -22;
-    console.log(
-      `[pipeline] music bed → "${script.music.song_id}" @ ${gain} dB${script.music.rationale ? ` — ${script.music.rationale}` : ""}`,
-    );
-  } else {
-    console.log(`[pipeline] music bed → (none — script omitted music field)`);
-  }
-
-  incrementUsageForScript(usage, script);
-  await saveAssetUsage(usage);
-  console.log(`[pipeline] asset-usage: counted this script — public/asset-usage.json updated`);
-
-  let finalScript = script;
-  if (!values["skip-voice"]) {
-    const { marks, durationSeconds } = await generateVoice(script, timer);
-    const retimed = retimeScenesToSpeechMarks(script, marks, durationSeconds);
-    const estimated = script.scenes.at(-1)?.end_seconds ?? 0;
-    console.log(
-      `[pipeline] retimed scenes to voice track (estimated ${estimated.toFixed(2)}s → actual ${durationSeconds.toFixed(2)}s)`,
-    );
-    await persistScript(retimed);
-    finalScript = retimed;
-  }
-  printMusicSuggestions(finalScript);
-
-  const timingPath = await timer.flush();
-  timer.printSummary();
-  console.log(`[pipeline] timing log: ${timingPath}`);
-  console.log(`[pipeline] complete. Review via: npm run studio`);
+  await renderToConsole(stream);
 }
 
 const isEntrypoint =

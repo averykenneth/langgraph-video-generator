@@ -47,7 +47,17 @@ function loadLibrary(): VideoEntry[] {
   }
 }
 
-export const VIDEO_LIBRARY: readonly VideoEntry[] = loadLibrary();
+// Mutable internal array; the exported VIDEO_LIBRARY is a readonly view over
+// it. reloadVideoLibrary() re-reads the JSON in place so consumers (which
+// already hold the array reference) see new entries after a Pexels fetch.
+const VIDEO_LIBRARY_INTERNAL: VideoEntry[] = loadLibrary();
+export const VIDEO_LIBRARY: readonly VideoEntry[] = VIDEO_LIBRARY_INTERNAL;
+
+export function reloadVideoLibrary(): readonly VideoEntry[] {
+  const fresh = loadLibrary();
+  VIDEO_LIBRARY_INTERNAL.splice(0, VIDEO_LIBRARY_INTERNAL.length, ...fresh);
+  return VIDEO_LIBRARY;
+}
 
 export function findVideoById(id: string): VideoEntry | undefined {
   return VIDEO_LIBRARY.find((e) => e.id === id);

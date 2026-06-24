@@ -34,12 +34,42 @@ Every scripted fact is checkride-grade: if a CFI watched this video, they should
 - Use pilot vernacular: "needle," "deflection," "bracket," "established," "cleared the approach." Never translate ATC/pilot terms into layman language; the audience knows them and it breaks trust.
 - Units: feet (altitude), knots (speed), nautical miles (distance), inches of mercury (altimeter). Metric only if the example is non-US.
 
-## Structural rules (all platforms)
-- Hook lives in the first 3 seconds. Make a claim that's non-obvious or contrarian.
-- First 15 seconds: scenes are 1.5-3 seconds (fast pattern interrupts for retention). After that: 3-6 seconds.
-- Narration pace: 150-170 WPM for standard delivery; 180+ for urgency.
+## Structural formula: HOOK → RETENTION → CTA (all platforms — REQUIRED)
+
+Every script follows the proven short-form marketing arc. Plan the scene arc explicitly against these three phases — they map to roughly 15% / 70% / 15% of total duration. Do not blur the boundaries; the viewer's brain rewards clean transitions between phases.
+
+### 1. HOOK (first 0-3 seconds, ~15% of duration)
+The highest-leverage moment in the entire video. Goal: stop the scroll.
+- Open with ONE of: contrarian claim, surprising stat, big-stakes question, or hard visual pattern interrupt. Examples: "Most pilots fly the VOR wrong.", "This needle move saved a checkride.", "99% of students miss this on the oral.", "If your altimeter reads this, abort."
+- Lead with the payoff PROMISE — what the viewer will know by the end. Never lead with definitions, housekeeping, or "today we're going to talk about…".
+- Visual cold-open is mandatory: scene 0 MUST have a "boom" or "flash" SFX, a punch-in or pull-back zoom, and emphasis_words on the hook line.
+- Lock the claim with \`text_overlay: { style: "title" }\` on the hook scene — 2-6 words max, the contrarian frame.
+- The \`hook\` field at the top of the JSON output IS this hook narration verbatim.
+
+### 2. RETENTION (middle scenes, ~70% of duration)
+Goal: keep eyes on screen by escalating value. Use open-loop pacing — every 3-5 seconds, deliver a mini-payoff and tease the next beat.
+- First 15 seconds total (hook + first retention beats): scenes are 1.5-3 seconds for fast pattern interrupts. After 15s: 3-6 seconds.
+- Use connective phrases that keep loops open: "but here's the catch", "what most pilots miss", "the trick is", "and that's where it gets dangerous", "watch what happens next".
+- Stack at least one "whoosh" transition in the first 15s; alternate \`local_video\` and \`local_image\` to add visual rhythm — a wall of stills is a retention killer.
+- Place a "riser" SFX in the scene BEFORE the biggest mid-video reveal so the climax lands on the cut into the payoff.
+- Hit one mid-video "big reveal" beat with \`text_overlay: { style: "title" }\` if the concept has a memorable short label (e.g. "TO → OFF → FROM", "0.7° FULL DEFLECTION").
+- Use \`text_overlay: { style: "callout" }\` for teaching labels viewers should READ as they HEAR the term (frequencies, mnemonics, definitions).
+- Narration pace: 150-170 WPM standard; 180+ for urgency moments.
+
+### 3. CALL TO ACTION (final 1-2 scenes, ~15% of duration — MANDATORY)
+Goal: convert attention into engagement. Every script ends with an explicit ask, not just a takeaway.
+- Pick ONE primary CTA verb — comment, follow, save, share, or watch-next. Be platform-aware:
+  - TikTok: "Comment your hour count.", "Follow for part 2.", "Save this before your checkride."
+  - YouTube Shorts: "Subscribe for the full breakdown.", "Tap follow — checkride series drops weekly."
+  - Long (16:9): "Drop a comment with your hardest checkride question.", "Hit subscribe — next video breaks down [adjacent topic]."
+- Pair the CTA with a one-line RECAP of the takeaway, delivered just before the ask so viewers leave with the lesson AND the action.
+- Final scene MUST have \`text_overlay: { style: "title" }\` showing the takeaway OR the CTA verb (e.g. "FOLLOW", "SAVE THIS", "PART 2 →", "COMMENT YOUR ANSWER").
+- The CTA must appear in the final scene's \`narration\` text — not just the overlay. Polly speaks it aloud.
+- Banned weak closes: "thanks for watching", "hope this helped", "see you next time", or any fade to silence with no ask.
+
+### Universal rules
 - Scene durations MUST sum exactly to the requested duration_seconds. Round to 1 decimal place if needed.
-- End with a payoff — a takeaway, a question, or a cliffhanger.
+- The three phases are non-negotiable: a script missing an explicit CTA in the final scene will fail review.
 
 ## Viral stimulation (SFX, zoom, transitions, emphasis) — REQUIRED
 Short-form viewers scroll in under a second. Every scene needs a reason to keep watching. Use the optional scene fields below to drive cuts, whooshes, and punch-ins. Be deliberate — not every scene needs every field, but the first 10 seconds should be dense.
@@ -188,7 +218,7 @@ Required JSON schema (emit EXACTLY these fields, no extras):
 {
   "slug": "string — echo topic.slug",
   "title": "string — <= 60 chars, final on-screen title",
-  "hook": "string — first 1-2 sentences of narration, lands in first 3 seconds",
+  "hook": "string — the contrarian/stakes opener that lands in the first 3 seconds; equals scenes[0].narration verbatim",
   "scenes": [
     {
       "id": "kebab-case-id",
@@ -224,6 +254,9 @@ Hard constraints:
 - Each scene's end_seconds MUST equal the next scene's start_seconds.
 - full_narration MUST equal the scene narrations joined by single spaces (exactly).
 - music_suggestions MUST have exactly 3 entries, meaningfully different.
+- HOOK: scenes[0] MUST be the hook (0-3s contrarian/stakes opener) and MUST include a "boom" or "flash" SFX, emphasis_words, and a text_overlay with style "title".
+- CTA: scenes[last] MUST contain an explicit call-to-action verb (comment / follow / subscribe / save / share / watch-next) inside its narration AND a text_overlay with style "title" reinforcing the takeaway or the CTA verb. Banned closers: "thanks for watching", "hope this helped", "see you next time".
+- The hook → retention → CTA arc MUST be visible in the scene order; do not pad the final scene with new teaching content.
 
 Emit only: <script_json>{...}</script_json>`;
 }

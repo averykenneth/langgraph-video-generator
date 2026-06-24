@@ -65,7 +65,14 @@ function loadLibrary(): SourceImageEntry[] {
   }
 }
 
-export const SOURCE_IMAGE_LIBRARY: readonly SourceImageEntry[] = loadLibrary();
+const SOURCE_IMAGE_LIBRARY_INTERNAL: SourceImageEntry[] = loadLibrary();
+export const SOURCE_IMAGE_LIBRARY: readonly SourceImageEntry[] = SOURCE_IMAGE_LIBRARY_INTERNAL;
+
+export function reloadSourceImageLibrary(): readonly SourceImageEntry[] {
+  const fresh = loadLibrary();
+  SOURCE_IMAGE_LIBRARY_INTERNAL.splice(0, SOURCE_IMAGE_LIBRARY_INTERNAL.length, ...fresh);
+  return SOURCE_IMAGE_LIBRARY;
+}
 
 export function findSourceImageById(id: string): SourceImageEntry | undefined {
   return SOURCE_IMAGE_LIBRARY.find((e) => e.id === id);
